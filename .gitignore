@@ -8,3 +8,5 @@ node_modules/
 dist/
 server/data/
 /server/server
+station.json
+/station/build/

@@ -11,8 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"aftersales/internal/arrivals"
 	"aftersales/internal/core"
 	"aftersales/internal/db"
+	"aftersales/internal/tracking"
 )
 
 type Service struct{ DB *db.DB }
@@ -116,6 +118,7 @@ func (s *Service) Create(r *http.Request) (any, error) {
 		Reason      string `json:"reason"`
 		Resolution  string `json:"resolution"`
 		Description string `json:"description"`
+		Tracking    string `json:"tracking"` // when the sender already has it, so the parcel is recognized on arrival
 	}](r)
 	if err != nil {
 		return nil, err
@@ -123,6 +126,7 @@ func (s *Service) Create(r *http.Request) (any, error) {
 	for _, p := range []*string{&in.OrderNumber, &in.Serial, &in.Description} {
 		*p = strings.TrimSpace(*p)
 	}
+	in.Tracking = tracking.Clean(in.Tracking)
 	switch {
 	case !slices.Contains([]string{"fault", "quality", "transit_damage", "unwanted"}, in.Reason):
 		return nil, core.Invalid("invalid", "reason")
@@ -168,8 +172,12 @@ func (s *Service) Create(r *http.Request) (any, error) {
 			return err
 		}
 		out.Number = fmt.Sprintf("RMA-%06d", n)
-		return tx.QueryRow(ctx, `insert into return_requests (number, org_id, product_id, maker_id, order_id, serial, reason, resolution, description, created_by)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`, out.Number, in.OrgID, in.ProductID, makerID, orderID, in.Serial, in.Reason, in.Resolution, in.Description, a.UserID).Scan(&out.ID)
+		err = tx.QueryRow(ctx, `insert into return_requests (number, org_id, product_id, maker_id, order_id, serial, reason, resolution, description, tracking, created_by)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`, out.Number, in.OrgID, in.ProductID, makerID, orderID, in.Serial, in.Reason, in.Resolution, in.Description, in.Tracking, a.UserID).Scan(&out.ID)
+		if err != nil {
+			return err
+		}
+		return arrivals.Link(ctx, tx, a, arrivals.Forecast{ReturnID: &out.ID, OrgID: in.OrgID, MakerID: makerID, Tracking: in.Tracking})
 	})
 	if err != nil {
 		return nil, err
@@ -191,7 +199,7 @@ func (s *Service) Act(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	in.Note, in.Tracking = strings.TrimSpace(in.Note), strings.TrimSpace(in.Tracking)
+	in.Note, in.Tracking = strings.TrimSpace(in.Note), tracking.Clean(in.Tracking)
 	st, ok := steps[in.Action]
 	switch {
 	case !ok:
@@ -210,7 +218,9 @@ func (s *Service) Act(r *http.Request) (any, error) {
 		var version int
 		var orderID *int64
 		var by int64
-		if err := tx.QueryRow(ctx, `select status, version, order_id, created_by from return_requests where id = $1 for update`, id).Scan(&status, &version, &orderID, &by); err != nil {
+		f := arrivals.Forecast{ReturnID: &id, Tracking: in.Tracking}
+		var known string
+		if err := tx.QueryRow(ctx, `select status, version, order_id, created_by, org_id, maker_id, tracking from return_requests where id = $1 for update`, id).Scan(&status, &version, &orderID, &by, &f.OrgID, &f.MakerID, &known); err != nil {
 			return err
 		}
 		switch {
@@ -221,11 +231,19 @@ func (s *Service) Act(r *http.Request) (any, error) {
 		case st.from == "requested" && by == a.UserID:
 			return core.Conflict("own_request") // nobody approves their own request
 		}
+		if in.Action == "approve" && known != "" {
+			st.to = "transit" // it was sent before we agreed
+		}
 		_, err := tx.Exec(ctx, `update return_requests set status = $2, version = version + 1,
 			decision_note = case when $5 then $3 else decision_note end,
-			tracking = case when $2 = 'transit' then $4 else tracking end where id = $1`, id, st.to, in.Note, in.Tracking, st.from == "requested")
+			tracking = case when $6 then $4 else tracking end where id = $1`, id, st.to, in.Note, in.Tracking, st.from == "requested", in.Action == "ship")
 		if err != nil {
 			return err
+		}
+		if in.Action == "ship" {
+			if err := arrivals.Link(ctx, tx, a, f); err != nil {
+				return err
+			}
 		}
 		return db.Audit(ctx, tx, a, "return."+in.Action, fmt.Sprintf("return:%d", id), status, st.to)
 	})

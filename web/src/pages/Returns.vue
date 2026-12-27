@@ -11,14 +11,15 @@ import { useTask } from '../useTask'
 
 const { t } = useI18n()
 const statuses = ['requested', 'approved', 'transit', 'received', 'closed', 'rejected']
-const status = ref(String(useRoute().query.status ?? ''))
-const q = ref('')
+const query = useRoute().query
+const status = ref(String(query.status ?? ''))
+const q = ref(String(query.q ?? ''))
 const page = ref(1)
 const list = ref<Page<ReturnRequest>>()
 const openId = ref<number>()
 const centers = ref<{ id: number; name: string; name_en: string }[]>([])
 const adding = ref(false)
-const blank = () => ({ org_id: 0, product_id: 0, order_number: '', serial: '', reason: 'fault', resolution: 'repair', description: '' })
+const blank = () => ({ org_id: 0, product_id: 0, order_number: '', serial: '', reason: 'fault', resolution: 'repair', description: '', tracking: '' })
 const f = reactive(blank())
 const note = ref('')
 const tracking = ref('')
@@ -32,8 +33,10 @@ const load = () => run(fetchList)
 const restart = () => (page.value === 1 ? load() : (page.value = 1))
 watch(status, restart)
 watch(page, load)
-watch(openId, () => (note.value = tracking.value = ''))
-void load()
+watch(openId, () => {
+  note.value = ''
+  tracking.value = row.value?.tracking ?? ''
+})
 
 const startAdding = () =>
   run(async () => {
@@ -44,6 +47,12 @@ const startAdding = () =>
     openId.value = undefined
     adding.value = true
   })
+// Coming from a parcel nobody announced: the new return claims it.
+void load().then(async () => {
+  if (!query.tracking || !can('return.create')) return
+  await startAdding()
+  Object.assign(f, { tracking: String(query.tracking), org_id: Number(query.org_id) || f.org_id })
+})
 const submit = () =>
   run(async () => {
     const made = await api.post<{ id: number }>('/returns', f)
@@ -97,6 +106,7 @@ const orderQuery = (x: ReturnRequest) => ({ return_id: x.id, return_number: x.nu
       <label>{{ t('field.serial') }} ({{ t('optional') }})<input v-model="f.serial" /></label>
       <label>{{ t('field.reason') }}<select v-model="f.reason"><option v-for="r in ['fault', 'quality', 'transit_damage', 'unwanted']" :key="r" :value="r">{{ t('reason.' + r) }}</option></select></label>
       <label>{{ t('field.resolution') }}<select v-model="f.resolution"><option v-for="r in ['repair', 'replace', 'to_maker']" :key="r" :value="r">{{ t('resolution.' + r) }}</option></select></label>
+      <label>{{ t('field.tracking') }} ({{ t('optional') }})<input v-model="f.tracking" :placeholder="t('ret.trackingHint')" /></label>
       <label>{{ t('field.order_number') }}<input v-model="f.order_number" :placeholder="t('ret.orderHint')" /></label>
       <label>{{ t('field.description') }} ({{ t('optional') }})<textarea v-model="f.description" rows="3"></textarea></label>
       <span class="row"><button class="main" :disabled="busy || !f.org_id || !f.product_id">{{ t('save') }}</button><button type="button" @click="adding = false">{{ t('cancel') }}</button></span>

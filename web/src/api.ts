@@ -165,6 +165,49 @@ export interface ReturnRequest {
   created_at: string
   actions: string[]
 }
+export interface ParcelItem {
+  id: number
+  product_id: number
+  maker: string
+  serial: string
+  return_number: string | null
+  order_id: number | null
+  order_number: string | null
+  description: string
+  blocked: string
+  problems: string[] | null
+  found_serial: string
+  note: string
+  resolution: string | null
+}
+export interface Parcel {
+  id: number
+  number: string | null
+  org_id: number
+  org_name: string
+  tracking: string
+  carrier: string
+  status: string
+  forward_to: string | null
+  extra: string
+  note: string
+  station: string | null
+  printed: boolean
+  version: number
+  arrived_at: string
+  items: ParcelItem[]
+  claims: { id: number; maker: string; return_number: string; product_id: number; serial: string; description: string; note: string; status: string; answer: string }[]
+  photos: number[]
+  actions: string[]
+}
+export interface Station {
+  id: number
+  name: string
+  org_name: string
+  person: string
+  active: boolean
+  last_seen: string | null
+}
 export interface RepairCase extends RepairRecord {
   order_id: number
   number: string

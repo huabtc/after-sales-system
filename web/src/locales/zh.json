@@ -43,7 +43,9 @@
     "parts": "配件资料",
     "imports": "Excel 导入",
     "oldParts": "旧件处理",
-    "scraps": "报废"
+    "scraps": "报废",
+    "parcels": "到货包裹",
+    "stations": "扫描台"
   },
   "status": {
     "new": "待派单",
@@ -190,7 +192,10 @@
     "item": "物品",
     "source": "类别",
     "code6": "验证码（6 位数字）",
-    "signCode": "验证器里的 6 位验证码，或备用码"
+    "signCode": "验证器里的 6 位验证码，或备用码",
+    "forecast": "单号",
+    "items": "物品",
+    "problems": "问题"
   },
   "password_": {
     "title": "修改密码",
@@ -204,7 +209,8 @@
     "low": "低于最低库存的配件",
     "counts": "待审核的盘点",
     "old": "待处理的旧件",
-    "scraps": "待审批的报废"
+    "scraps": "待审批的报废",
+    "parcels": "待处理的异常包裹"
   },
   "order": {
     "search": "搜索工单号、序列号、运单号、客户",
@@ -266,7 +272,8 @@
     "byMaker": "厂家提交",
     "makeOrder": "建立维修工单",
     "orderHint": "没有工单就留空",
-    "decision": "审批说明"
+    "decision": "审批说明",
+    "trackingHint": "填了以后，包裹到货会自动识别"
   },
   "case": {
     "hint": "每张修好的工单自动生成一条。案例不显示客户资料，审核时请检查文字和照片里有没有姓名、电话、地址或人脸。",
@@ -301,7 +308,7 @@
     "codes": "故障代码"
   },
   "maker": {
-    "note": "你以厂家身份登录，只能看到自己产品的记录。"
+    "note": "你以厂家身份登录，只能看到自己产品的记录，以及还没有人认领的到货包裹。"
   },
   "error": {
     "internal": "出错了，请稍后再试。",
@@ -369,7 +376,12 @@
     "order_not_here": "这个中心没有这张工单",
     "code_required": "请输入验证码。",
     "bad_code": "验证码不对或已经用过。请等下一个验证码再试。",
-    "two_step_required": "请先绑定验证器。"
+    "two_step_required": "请先绑定验证器。",
+    "no_such_forecast": "这个中心没有这张等待收货的退货单或工单",
+    "in_other_parcel": "这张单已经关联了另一个包裹。",
+    "already_claimed": "你们已经认领过，请等待确认。",
+    "return_not_approved": "退货单还没有审批，审批后才能确认收货。",
+    "cannot_receive": "没有这个账号，或者它在这个中心没有收货权限"
   },
   "partKind": {
     "part": "配件",
@@ -503,5 +515,74 @@
     "confirm": "核对并开启",
     "recovery": "两步验证已开启。请把这 10 个备用码保存在手机以外的地方，它们只显示这一次。手机丢失时可以代替验证码登录，每个只能用一次。",
     "saved": "我已保存备用码"
+  },
+  "parcelStatus": {
+    "open": "待处理",
+    "unclaimed": "异常件，待认领",
+    "waiting": "待开箱核对",
+    "received": "已收货",
+    "problem": "收货异常",
+    "closed": "异常已处理",
+    "forward": "寄错中心，待转寄",
+    "void": "误扫，已作废"
+  },
+  "claimStatus": {
+    "pending": "等待确认",
+    "accepted": "已确认",
+    "rejected": "未通过"
+  },
+  "problem": {
+    "missing": "箱子里没有",
+    "wrong_product": "产品不对",
+    "wrong_serial": "序列号不一致",
+    "damaged": "有损坏",
+    "incomplete": "配件不全",
+    "other": "其他"
+  },
+  "resolve": {
+    "accept": "按现状收货",
+    "refuse": "不收，驳回退货",
+    "wait": "没在这个箱子里，继续等"
+  },
+  "parcel": {
+    "search": "搜索运单号、异常件编号、退货单、工单、序列号",
+    "makerHint": "没有退货预报的包裹会列在“异常件，待认领”，所有厂家都能看到。如果是你们的，请认领。",
+    "number": "异常件编号",
+    "arrived": "到货时间",
+    "claimed": "有厂家认领",
+    "youClaimed": "你已认领",
+    "forwardTo": "应转寄到",
+    "extra": "箱子里多出的东西",
+    "decision": "处理说明",
+    "decide": "怎么处理",
+    "finish": "处理完成",
+    "photoAlt": "包裹照片",
+    "photoHint": "异常件的照片所有厂家都能看到，请不要拍到客户的姓名和地址。",
+    "expected": "预报的序列号：",
+    "found": "机器上的序列号",
+    "same": "和预报一致",
+    "register": "登记收货异常",
+    "claimBy": "{m} 认领",
+    "accept": "确认是他们的",
+    "claimNumber": "你们的退货单号",
+    "claim": "认领",
+    "claimNew": "没有退货单，新建并认领",
+    "linkNumber": "退货单号或工单号",
+    "link": "关联到这张单",
+    "rejectNote": "说明（驳回认领或作废时必填）",
+    "voidNote": "作废原因",
+    "void": "误扫，作废",
+    "reprint": "重新打印标签",
+    "reprintHint": "下次在扫描台扫描这个包裹时会打印标签。"
+  },
+  "station": {
+    "hint": "每台扫描设备在这里登记一次。设备丢失时请马上停用。",
+    "token": "扫描台密钥（只显示一次），请填到设备的 station.json 里：",
+    "copied": "我已保存",
+    "person": "负责人",
+    "login": "负责人的登录名，要有收货权限",
+    "seen": "最近连接",
+    "on": "启用",
+    "off": "停用"
   }
 }

@@ -13,9 +13,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"aftersales/internal/arrivals"
 	"aftersales/internal/core"
 	"aftersales/internal/db"
 	"aftersales/internal/stock"
+	"aftersales/internal/tracking"
 )
 
 type Service struct{ DB *db.DB }
@@ -363,6 +365,7 @@ func (s *Service) Create(r *http.Request) (any, error) {
 	for _, p := range []*string{&in.Serial, &in.PurchaseOrder, &in.Fault, &in.Tracking, &c.Name, &c.Phone, &c.Email, &c.Address} {
 		*p = strings.TrimSpace(*p)
 	}
+	in.Tracking = tracking.Clean(in.Tracking)
 	bought, dateErr := time.Parse(time.DateOnly, in.PurchaseDate)
 	switch {
 	case in.Mode != "onsite" && in.Mode != "mail":
@@ -457,7 +460,10 @@ func (s *Service) Create(r *http.Request) (any, error) {
 			return err
 		}
 		if in.ReturnID == nil {
-			return nil
+			if in.Mode != "mail" {
+				return nil
+			}
+			return arrivals.Link(ctx, tx, a, arrivals.Forecast{OrderID: &out.ID, OrgID: in.OrgID, MakerID: makerID, Tracking: in.Tracking})
 		}
 		tag, err := tx.Exec(ctx, `update return_requests set order_id = $2, version = version + 1
 			where id = $1 and order_id is null and org_id = $3 and product_id = $4 and status in ('approved','transit')`, *in.ReturnID, out.ID, in.OrgID, in.ProductID)
@@ -628,6 +634,28 @@ func (s *Service) Act(r *http.Request) (any, error) {
 	})
 }
 
+// Receive marks a mail-in order as arrived, for a parcel that was checked. It
+// changes nothing when the order is already past that step.
+func Receive(ctx context.Context, tx pgx.Tx, a *core.Actor, id int64, note string) error {
+	ok, err := reaches(ctx, tx, a, "order.receive", id)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return core.Forbidden
+	}
+	tag, err := tx.Exec(ctx, `update work_orders set status = 'received', version = version + 1 where id = $1 and status = 'transit'`, id)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	from, to := "transit", "received"
+	if err := event(ctx, tx, a, id, "advance", &from, &to, note); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `update return_requests set status = 'received', version = version + 1 where order_id = $1 and status in ('approved','transit')`, id)
+	return err
+}
+
 func (s *Service) SetQuote(r *http.Request) (any, error) {
 	in, err := core.Body[struct {
 		Version int   `json:"version"`
@@ -739,6 +767,7 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 		Counts  int            `json:"counts"`    // stock counts waiting for review
 		Old     int            `json:"old_parts"` // removed parts waiting for a decision
 		Scraps  int            `json:"scraps"`    // scrap requests waiting for review
+		Parcels int            `json:"parcels"`   // parcels nobody forecast, or that differ from the forecast
 	}{Orders: map[string]int{}}
 	err := s.DB.As(ctx, a, "order.read", func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `select status, count(*) from work_orders where closed_at is null group by status`)
@@ -754,7 +783,7 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 			if err := db.Scope(ctx, tx, a, "return.read"); err != nil {
 				return err
 			}
-			if err := tx.QueryRow(ctx, `select count(*) from return_requests where status = 'requested'`).Scan(&out.Returns); err != nil {
+			if err := tx.QueryRow(ctx, `select (select count(*) from return_requests where status = 'requested'), (select count(*) from parcels where status in ('unclaimed','problem'))`).Scan(&out.Returns, &out.Parcels); err != nil {
 				return err
 			}
 		}

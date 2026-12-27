@@ -31,3 +31,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  station:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: station } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build qt6-base-dev qt6-multimedia-dev libzxing-dev fonts-noto-cjk
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: ctest --test-dir build --output-on-failure
