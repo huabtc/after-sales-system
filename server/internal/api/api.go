@@ -13,6 +13,7 @@ import (
 	"aftersales/internal/db"
 	"aftersales/internal/orders"
 	"aftersales/internal/org"
+	"aftersales/internal/parcels"
 	"aftersales/internal/photos"
 	"aftersales/internal/returns"
 	"aftersales/internal/sheet"
@@ -34,7 +35,7 @@ func New(c Config) http.Handler {
 	orgs, people, cat := &org.Service{DB: c.DB}, &users.Service{DB: c.DB}, &catalog.Service{DB: c.DB}
 	ord, ret, pic := &orders.Service{DB: c.DB}, &returns.Service{DB: c.DB}, &photos.Service{DB: c.DB, Store: c.Store}
 
-	parts := &stock.Service{DB: c.DB}
+	parts, box := &stock.Service{DB: c.DB}, &parcels.Service{DB: c.DB}
 
 	in := http.NewServeMux() // everything here needs a session
 	for route, h := range map[string]func(*http.Request) (any, error){
@@ -93,6 +94,18 @@ func New(c Config) http.Handler {
 		"POST /api/returns":                          ret.Create,
 		"GET /api/returns/centers":                   ret.Centers,
 		"POST /api/returns/{id}/actions":             ret.Act,
+		"GET /api/parcels":                           box.List,
+		"POST /api/parcels/{id}/link":                box.Link,
+		"POST /api/parcels/{id}/check":               box.Check,
+		"POST /api/parcels/{id}/resolve":             box.Resolve,
+		"POST /api/parcels/{id}/void":                box.Void,
+		"POST /api/parcels/{id}/reprint":             box.Reprint,
+		"POST /api/parcels/{id}/claims":              box.Claim,
+		"POST /api/parcels/{id}/claims/{claim}":      box.Decide,
+		"POST /api/parcels/{id}/photos":              pic.UploadParcel,
+		"GET /api/stations":                          box.Stations,
+		"POST /api/stations":                         box.AddStation,
+		"PUT /api/stations/{id}":                     box.SetStation,
 		"POST /api/orders/{id}/old-parts":            ord.AddOld,
 		"POST /api/orders/{id}/old-parts/{old}/void": ord.VoidOld,
 		"GET /api/old-parts":                         parts.OldParts,
@@ -111,6 +124,15 @@ func New(c Config) http.Handler {
 	in.HandleFunc("GET /api/imports/stock/template", sheet.Template("stock", stock.StockColumns))
 	in.HandleFunc("GET /api/imports/devices/template", sheet.Template("devices", orders.DeviceColumns))
 
+	in.HandleFunc("GET /api/parcel-photos/{id}", pic.ServeParcel)
+
+	station := http.NewServeMux() // for scanning stations, which hold a token of their own
+	station.HandleFunc("GET /api/station", core.JSON(box.Station))
+	station.HandleFunc("POST /api/station/scan", core.JSON(box.Scan))
+	station.HandleFunc("POST /api/station/parcels/{id}/printed", core.JSON(box.Printed))
+	station.HandleFunc("POST /api/station/parcels/{id}/check", core.JSON(box.Check))
+	station.HandleFunc("POST /api/station/parcels/{id}/photos", core.JSON(pic.UploadParcel))
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", signIn.Login)
 	mux.HandleFunc("POST /api/logout", signIn.Logout)
@@ -122,6 +144,8 @@ func New(c Config) http.Handler {
 		w.Write([]byte("ok"))
 	})
 	mux.Handle("/api/", signIn.Require(in))
+	mux.Handle("/api/station", box.Require(station))
+	mux.Handle("/api/station/", box.Require(station))
 	if c.Web != nil {
 		mux.Handle("/", site(c.Web))
 	}

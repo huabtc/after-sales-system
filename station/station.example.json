@@ -1,0 +1,15 @@
+{
+  "server": "https://service.example.com",
+  "token": "",
+  "language": "zh",
+  "camera": "",
+  "printer": {
+    "language": "zpl",
+    "device": "/dev/usb/lp0",
+    "address": "",
+    "queue": "",
+    "width_mm": 100,
+    "height_mm": 60,
+    "dpi": 203
+  }
+}

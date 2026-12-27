@@ -43,7 +43,9 @@
     "parts": "Parts list",
     "imports": "Excel import",
     "oldParts": "Removed parts",
-    "scraps": "Scrap"
+    "scraps": "Scrap",
+    "parcels": "Arrived parcels",
+    "stations": "Scanning stations"
   },
   "status": {
     "new": "To assign",
@@ -190,7 +192,10 @@
     "item": "Item",
     "source": "Type",
     "code6": "Code (6 digits)",
-    "signCode": "6-digit code from your app, or a recovery code"
+    "signCode": "6-digit code from your app, or a recovery code",
+    "forecast": "Number",
+    "items": "Items",
+    "problems": "Problems"
   },
   "password_": {
     "title": "Change password",
@@ -204,7 +209,8 @@
     "low": "Parts below minimum",
     "counts": "Counts to review",
     "old": "Removed parts to handle",
-    "scraps": "Scrap to review"
+    "scraps": "Scrap to review",
+    "parcels": "Parcels with problems"
   },
   "order": {
     "search": "Search order, serial, tracking number or customer",
@@ -266,7 +272,8 @@
     "byMaker": "Added by maker",
     "makeOrder": "Create repair order",
     "orderHint": "Leave empty if there is none",
-    "decision": "Decision note"
+    "decision": "Decision note",
+    "trackingHint": "With it, the parcel is recognized on arrival"
   },
   "case": {
     "hint": "One for every repaired order. Customer details are not shown. When reviewing, check the text and photos for names, phone numbers, addresses and faces.",
@@ -301,7 +308,7 @@
     "codes": "Fault codes"
   },
   "maker": {
-    "note": "You are signed in as a maker and see only your own products."
+    "note": "You are signed in as a maker and see only your own products, and arrived parcels nobody has claimed yet."
   },
   "error": {
     "internal": "Something went wrong. Try again later.",
@@ -369,7 +376,12 @@
     "order_not_here": "No such order at this center",
     "code_required": "Enter the code.",
     "bad_code": "The code is wrong or already used. Wait for the next one and try again.",
-    "two_step_required": "Link an authenticator app first."
+    "two_step_required": "Link an authenticator app first.",
+    "no_such_forecast": "this center has no such return or order waiting for a parcel",
+    "in_other_parcel": "That number already belongs to another parcel.",
+    "already_claimed": "You have already claimed it. Please wait for confirmation.",
+    "return_not_approved": "The return must be approved before it can be received.",
+    "cannot_receive": "no such account, or it may not receive parcels at this center"
   },
   "partKind": {
     "part": "Part",
@@ -503,5 +515,74 @@
     "confirm": "Check and turn on",
     "recovery": "Two-step sign-in is on. Keep these 10 recovery codes somewhere other than your phone. They are shown only once. Each one signs you in once if you lose the phone.",
     "saved": "I have saved the codes"
+  },
+  "parcelStatus": {
+    "open": "To be handled",
+    "unclaimed": "No forecast, unclaimed",
+    "waiting": "To be opened and checked",
+    "received": "Received",
+    "problem": "Differs from forecast",
+    "closed": "Problem settled",
+    "forward": "Wrong center, send on",
+    "void": "Scanned by mistake"
+  },
+  "claimStatus": {
+    "pending": "Waiting for confirmation",
+    "accepted": "Confirmed",
+    "rejected": "Not accepted"
+  },
+  "problem": {
+    "missing": "Not in the box",
+    "wrong_product": "Wrong product",
+    "wrong_serial": "Serial number differs",
+    "damaged": "Damaged",
+    "incomplete": "Accessories missing",
+    "other": "Other"
+  },
+  "resolve": {
+    "accept": "Receive it as it is",
+    "refuse": "Refuse the return",
+    "wait": "Not in this box, keep waiting"
+  },
+  "parcel": {
+    "search": "Search tracking number, exception number, return, order or serial number",
+    "makerHint": "Parcels without a return forecast are listed under “No forecast, unclaimed”, where every maker can see them. Claim the ones that are yours.",
+    "number": "Exception number",
+    "arrived": "Arrived",
+    "claimed": "Claimed by a maker",
+    "youClaimed": "Claimed by you",
+    "forwardTo": "Send on to",
+    "extra": "Other things in the box",
+    "decision": "Decision",
+    "decide": "What to do",
+    "finish": "Settle",
+    "photoAlt": "Parcel photo",
+    "photoHint": "Every maker can see photos of unclaimed parcels. Keep customer names and addresses out of the picture.",
+    "expected": "Forecast serial number:",
+    "found": "Serial number on the product",
+    "same": "As forecast",
+    "register": "Register the problem",
+    "claimBy": "Claimed by {m}",
+    "accept": "Confirm it is theirs",
+    "claimNumber": "Your return number",
+    "claim": "Claim",
+    "claimNew": "No return yet: add one and claim",
+    "linkNumber": "Return or order number",
+    "link": "Link to this number",
+    "rejectNote": "Note (required to reject a claim or void)",
+    "voidNote": "Why it is void",
+    "void": "Scanned by mistake, void",
+    "reprint": "Print the label again",
+    "reprintHint": "The label prints the next time a station scans this parcel."
+  },
+  "station": {
+    "hint": "Register each scanning device here once. Switch a lost device off right away.",
+    "token": "Station token, shown only once. Put it into station.json on the device:",
+    "copied": "I have saved it",
+    "person": "Answers for it",
+    "login": "Login of the person who answers for it; needs permission to receive",
+    "seen": "Last connected",
+    "on": "Switch on",
+    "off": "Switch off"
   }
 }

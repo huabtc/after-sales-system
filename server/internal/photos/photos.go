@@ -188,6 +188,42 @@ func (s *Service) UploadScrap(r *http.Request) (any, error) {
 	})
 }
 
+// UploadParcel adds a photo to a parcel. While nobody has claimed it, every maker
+// can see it.
+func (s *Service) UploadParcel(r *http.Request) (any, error) {
+	id, err := core.PathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	ctx, a := r.Context(), core.ActorFrom(r.Context())
+	if a.MakerID != nil || !a.Can("return.receive") {
+		return nil, core.Forbidden
+	}
+	p, err := receive(r)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.DB.As(ctx, a, "return.receive", func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(ctx, `select status from parcels where id = $1 for update`, id).Scan(&status); err != nil {
+			return err
+		}
+		if status != "unclaimed" && status != "waiting" && status != "problem" {
+			return core.Conflict("not_allowed_now")
+		}
+		if err := s.Store.Put(ctx, p.key, p.data); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into parcel_photos (parcel_id, sha256, storage_key, mime, bytes, uploaded_by) values ($1,$2,$3,$4,$5,$6) on conflict do nothing`, id, p.hash, p.key, p.mime, len(p.data), a.UserID)
+		return err
+	})
+}
+
+// ServeParcel sends a parcel photo to anyone who can see the parcel.
+func (s *Service) ServeParcel(w http.ResponseWriter, r *http.Request) {
+	s.serve(w, r, "return.read", `select storage_key, mime from parcel_photos where id = $1`)
+}
+
 // ServeScrap sends a scrap photo to staff who handle stock there.
 func (s *Service) ServeScrap(w http.ResponseWriter, r *http.Request) {
 	s.serve(w, r, "stock.manage", `select storage_key, mime from scrap_photos where id = $1`)
