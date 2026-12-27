@@ -7,7 +7,7 @@ import { dateTime, money, named } from '../i18n'
 import { useTask } from '../useTask'
 
 const { t } = useI18n()
-const kinds = ['opening', 'receive', 'use', 'unuse', 'issue', 'count']
+const kinds = ['opening', 'receive', 'use', 'unuse', 'issue', 'count', 'refurb', 'scrap']
 const kind = ref('')
 const q = ref('')
 const page = ref(1)
@@ -36,7 +36,7 @@ void load()
         <thead><tr><th>{{ t('field.at') }}</th><th>{{ t('field.kind') }}</th><th>{{ t('field.part_id') }}</th><th>{{ t('field.place') }}</th><th class="n">{{ t('field.quantity') }}</th><th class="n">{{ t('field.balance') }}</th><th>{{ t('field.reference') }}</th><th>{{ t('field.user') }}</th></tr></thead>
         <tbody>
           <tr v-for="m in list.items" :key="m.id">
-            <td>{{ dateTime(m.at) }}</td><td>{{ t('move.' + m.kind) }}</td><td>{{ m.code }}<div class="hint">{{ named(m) }}</div></td><td>{{ m.org_name }}</td>
+            <td>{{ dateTime(m.at) }}</td><td>{{ t('move.' + m.kind) }}</td><td>{{ m.code }}<div class="hint">{{ named(m) }}<template v-if="m.condition === 'refurb'"> · {{ t('condition.refurb') }}</template></div></td><td>{{ m.org_name }}</td>
             <td class="n"><strong>{{ m.quantity > 0 ? '+' : '' }}{{ m.quantity }}</strong></td><td class="n">{{ m.balance }}</td>
             <td>
               <RouterLink v-if="m.order_id" :to="'/orders/' + m.order_id">{{ m.reference }}</RouterLink><template v-else>{{ m.reference }}</template>

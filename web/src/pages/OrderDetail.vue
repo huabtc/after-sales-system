@@ -6,6 +6,7 @@ import { api, type OrderDetail } from '../api'
 import OrderParts from '../components/OrderParts.vue'
 import Photos from '../components/Photos.vue'
 import Status from '../components/Status.vue'
+import { gapAfterRecord } from '../gaps'
 import { currencyOf, dateTime, fromSmallest, money, named, toSmallest } from '../i18n'
 import { faultCode, product, session } from '../session'
 import { useTask } from '../useTask'
@@ -89,8 +90,8 @@ const nextLabel = computed(() => {
   if (o.value.status === 'quote' && to === 'repair') return t('to.repairFromQuote')
   return te('to.' + to) ? t('to.' + to) : t('act.advance')
 })
-// Saving the record happens together with the step, so it does not block the button.
-const blocked = computed(() => (d.value!.blocked === 'needs_record' && dirty.value && rec.fault_code_id && rec.cause && rec.action ? '' : d.value!.blocked))
+// Saving the record happens together with the step, so only what else is missing blocks the button.
+const blocked = computed(() => (d.value!.blocked === 'needs_record' && dirty.value && rec.fault_code_id && rec.cause && rec.action ? gapAfterRecord(d.value!.photos, d.value!.parts, d.value!.old_parts) : d.value!.blocked))
 </script>
 
 <template>
@@ -157,7 +158,7 @@ const blocked = computed(() => (d.value!.blocked === 'needs_record' && dirty.val
           <Photos v-if="d.photos.length" :photos="d.photos" />
           <p v-else class="hint">{{ t('none') }}</p>
         </section>
-        <OrderParts v-if="showParts" :order="o" :parts="d.parts" :editable="may('parts')" @changed="refresh" @stale="load" />
+        <OrderParts v-if="showParts" :order="o" :parts="d.parts" :old="d.old_parts" :editable="may('parts')" @changed="refresh" @stale="load" />
       </div>
 
       <div class="stack">
@@ -219,7 +220,4 @@ h3 { font-size: 16px; margin: 20px 0 10px; }
 .next button { width: 100%; }
 .next .row button { flex: 1; width: auto; }
 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.upload { position: relative; color: var(--ink); font-size: 16px; }
-.upload input { position: absolute; inset: 0; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-.upload:focus-within { outline: 3px solid #e0912f; outline-offset: 2px; }
 </style>

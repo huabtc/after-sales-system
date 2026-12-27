@@ -6,7 +6,7 @@ import { can } from '../session'
 import { useTask } from '../useTask'
 
 const { t } = useI18n()
-const data = ref<{ orders: Record<string, number>; returns: number; cases: number; low: number; counts: number }>()
+const data = ref<{ orders: Record<string, number>; returns: number; cases: number; low: number; counts: number; old_parts: number; scraps: number }>()
 const { error, run } = useTask()
 void run(async () => (data.value = await api.get('/summary')))
 
@@ -30,6 +30,8 @@ const total = computed(() => bars.value.reduce((a, b) => a + b.n, 0))
       <template v-if="can('stock.manage')">
         <RouterLink class="card" to="/stock?low=1"><span>{{ t('dash.low') }}</span><strong>{{ data.low }}</strong></RouterLink>
         <RouterLink class="card" to="/stock/counts"><span>{{ t('dash.counts') }}</span><strong>{{ data.counts }}</strong></RouterLink>
+        <RouterLink class="card" to="/old-parts?status=open"><span>{{ t('dash.old') }}</span><strong>{{ data.old_parts }}</strong></RouterLink>
+        <RouterLink class="card" to="/scraps?status=requested"><span>{{ t('dash.scraps') }}</span><strong>{{ data.scraps }}</strong></RouterLink>
       </template>
     </div>
     <section class="card">

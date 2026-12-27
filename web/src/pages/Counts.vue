@@ -16,7 +16,7 @@ const page = ref(1)
 const openId = ref<number>()
 const adding = ref(false)
 const orgId = ref(0)
-const lines = ref<{ part: Part; counted: number | undefined }[]>([])
+const lines = ref<{ part: Part; condition: 'new' | 'refurb'; counted: number | undefined }[]>([])
 const note = ref('')
 const { busy, error, run } = useTask()
 const row = computed(() => list.value?.items.find((c) => c.id === openId.value))
@@ -39,11 +39,14 @@ function start() {
   orgId.value = places.value.length === 1 ? places.value[0]!.id : 0
 }
 function add(part: Part) {
-  if (!lines.value.some((l) => l.part.id === part.id)) lines.value.push({ part, counted: undefined })
+  // A part can be added twice, once for new and once for refurbished ones.
+  const has = (c: string) => lines.value.some((l) => l.part.id === part.id && l.condition === c)
+  if (!has('new')) lines.value.push({ part, condition: 'new', counted: undefined })
+  else if (part.kind === 'part' && !has('refurb')) lines.value.push({ part, condition: 'refurb', counted: undefined })
 }
 const send = () =>
   run(async () => {
-    const made = await api.post<{ id: number }>('/stock/counts', { org_id: orgId.value, lines: lines.value.map((l) => ({ part_id: l.part.id, counted: l.counted })) })
+    const made = await api.post<{ id: number }>('/stock/counts', { org_id: orgId.value, lines: lines.value.map((l) => ({ part_id: l.part.id, condition: l.condition, counted: l.counted })) })
     adding.value = false
     page.value = 1
     await fetchList()
@@ -66,8 +69,8 @@ const signed = (n: number) => (n > 0 ? '+' : '') + n
     <p class="hint" style="margin: 0">{{ t('stock.countHint') }}</p>
     <label>{{ t('field.place') }}<select v-model="orgId" required><option :value="0" disabled>{{ t('choose') }}</option><option v-for="p in places" :key="p.id" :value="p.id">{{ named(p) }}</option></select></label>
     <PartPicker @pick="add" />
-    <div v-for="(l, i) in lines" :key="l.part.id" class="line">
-      <span><strong>{{ l.part.code }}</strong> {{ named(l.part) }}</span>
+    <div v-for="(l, i) in lines" :key="l.part.id + l.condition" class="line">
+      <span><strong>{{ l.part.code }}</strong> {{ named(l.part) }}<span v-if="l.part.kind === 'part'" class="hint"> · {{ t('condition.' + l.condition) }}</span></span>
       <label>{{ t('field.counted') }} ({{ l.part.unit }})<input v-model.number="l.counted" type="number" min="0" max="1000000" required /></label>
       <button type="button" class="link" @click="lines.splice(i, 1)">{{ t('stock.remove') }}</button>
     </div>
@@ -92,7 +95,7 @@ const signed = (n: number) => (n > 0 ? '+' : '') + n
       <div class="row" style="justify-content: space-between"><h2 style="margin: 0">{{ row.number }}</h2><button @click="openId = undefined">{{ t('close') }}</button></div>
       <table>
         <thead><tr><th>{{ t('field.part_id') }}</th><th class="n">{{ t('field.recorded') }}</th><th class="n">{{ t('field.counted') }}</th><th class="n">{{ t('stock.difference') }}</th></tr></thead>
-        <tbody><tr v-for="l in row.lines" :key="l.part_id"><td>{{ l.code }}<div class="hint">{{ named(l) }}</div></td><td class="n">{{ l.recorded }}</td><td class="n">{{ l.counted }}</td><td class="n"><strong>{{ signed(l.counted - l.recorded) }}</strong></td></tr></tbody>
+        <tbody><tr v-for="l in row.lines" :key="l.part_id + l.condition"><td>{{ l.code }}<div class="hint">{{ named(l) }}<template v-if="l.condition === 'refurb'"> · {{ t('condition.refurb') }}</template></div></td><td class="n">{{ l.recorded }}</td><td class="n">{{ l.counted }}</td><td class="n"><strong>{{ signed(l.counted - l.recorded) }}</strong></td></tr></tbody>
       </table>
       <p v-if="row.reviewer" class="hint" style="margin: 0">{{ t('countStatus.' + row.status) }} · {{ row.reviewer }}<template v-if="row.note"><br />{{ row.note }}</template></p>
       <template v-if="row.status === 'review'">

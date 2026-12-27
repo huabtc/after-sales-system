@@ -78,11 +78,11 @@ func TestStock(t *testing.T) {
 	// A count changes stock only once somebody else accepts it, by its difference.
 	count := func(c *client, n int) (id int64) {
 		var out struct{ ID int64 }
-		c.do("POST", "/api/stock/counts", m{"org_id": ca, "lines": []m{{"part_id": fuse, "counted": n}}}, 200, &out)
+		c.do("POST", "/api/stock/counts", m{"org_id": ca, "lines": []m{{"part_id": fuse, "condition": "new", "counted": n}}}, 200, &out)
 		return out.ID
 	}
 	id := count(boss, 8)
-	if c := keeper.do("POST", "/api/stock/counts", m{"org_id": ca, "lines": []m{{"part_id": fuse, "counted": 1}}}, 409, nil); c != "count_waiting" {
+	if c := keeper.do("POST", "/api/stock/counts", m{"org_id": ca, "lines": []m{{"part_id": fuse, "condition": "new", "counted": 1}}}, 409, nil); c != "count_waiting" {
 		t.Error(c)
 	}
 	review := fmt.Sprintf("/api/stock/counts/%d/review", id)
@@ -107,7 +107,7 @@ func TestStock(t *testing.T) {
 func (w *world) sums() {
 	w.t.Helper()
 	var bad int
-	w.must(w.d.Pool.QueryRow(w.t.Context(), `select count(*) from stock s where quantity <> (select coalesce(sum(quantity), 0) from stock_moves m where m.org_id = s.org_id and m.part_id = s.part_id)`).Scan(&bad))
+	w.must(w.d.Pool.QueryRow(w.t.Context(), `select count(*) from stock s where quantity <> (select coalesce(sum(quantity), 0) from stock_moves m where m.org_id = s.org_id and m.part_id = s.part_id and m.condition = s.condition)`).Scan(&bad))
 	if bad != 0 {
 		w.t.Errorf("%d quantities differ from their moves", bad)
 	}
@@ -133,7 +133,7 @@ func TestPartsOnOrders(t *testing.T) {
 	c := w.as("tech")
 	use := func(c *client, org string, part int64, n, want int) string {
 		t.Helper()
-		return c.do("POST", path+"/parts", m{"version": admin.open(o.ID).Order.Version, "org_id": w.org[org], "part_id": part, "quantity": n}, want, nil)
+		return c.do("POST", path+"/parts", m{"version": admin.open(o.ID).Order.Version, "org_id": w.org[org], "part_id": part, "condition": "new", "quantity": n}, want, nil)
 	}
 	use(c, "ca", fuse, 1, 409) // not in repair yet
 	c.do("POST", path+"/actions", m{"action": "advance", "version": 2}, 204, nil)

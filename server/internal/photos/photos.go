@@ -76,6 +76,40 @@ type Service struct {
 var stages = []string{"before", "opened", "after"}
 var openStatuses = []string{"assigned", "received", "quote", "repair"}
 
+type upload struct {
+	data            []byte
+	hash, key, mime string
+}
+
+// receive reads and checks the photo of a multipart form.
+func receive(r *http.Request) (p upload, err error) {
+	r.Body = http.MaxBytesReader(nil, r.Body, maxBytes+1<<20)
+	if err := r.ParseMultipartForm(4 << 20); err != nil {
+		return p, core.Invalid("too_large", "file")
+	}
+	defer r.MultipartForm.RemoveAll()
+	f, _, err := r.FormFile("file")
+	if err != nil {
+		return p, core.Invalid("required", "file")
+	}
+	defer f.Close()
+	p.data, err = io.ReadAll(io.LimitReader(f, maxBytes+1))
+	if err != nil {
+		return p, err
+	}
+	if len(p.data) > maxBytes {
+		return p, core.Invalid("too_large", "file")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(p.data))
+	if err != nil || cfg.Width*cfg.Height > maxPixels {
+		return p, core.Invalid("not_a_photo", "file")
+	}
+	sum := sha256.Sum256(p.data)
+	p.hash = hex.EncodeToString(sum[:])
+	p.key, p.mime = p.hash[:2]+"/"+p.hash, "image/"+format
+	return p, nil
+}
+
 // Upload takes a multipart form with stage, caption and file.
 func (s *Service) Upload(r *http.Request) (any, error) {
 	orderID, err := core.PathID(r, "id")
@@ -86,34 +120,14 @@ func (s *Service) Upload(r *http.Request) (any, error) {
 	if a.MakerID != nil || !a.Can("order.repair") {
 		return nil, core.Forbidden
 	}
-	r.Body = http.MaxBytesReader(nil, r.Body, maxBytes+1<<20)
-	if err := r.ParseMultipartForm(4 << 20); err != nil {
-		return nil, core.Invalid("too_large", "file")
+	p, err := receive(r)
+	if err != nil {
+		return nil, err
 	}
-	defer r.MultipartForm.RemoveAll()
 	stage := r.FormValue("stage")
 	if !slices.Contains(stages, stage) {
 		return nil, core.Invalid("invalid", "stage")
 	}
-	f, _, err := r.FormFile("file")
-	if err != nil {
-		return nil, core.Invalid("required", "file")
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > maxBytes {
-		return nil, core.Invalid("too_large", "file")
-	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || cfg.Width*cfg.Height > maxPixels {
-		return nil, core.Invalid("not_a_photo", "file")
-	}
-	sum := sha256.Sum256(data)
-	hash := hex.EncodeToString(sum[:])
-	key := hash[:2] + "/" + hash
 	out := struct {
 		ID int64 `json:"id"`
 	}{}
@@ -127,14 +141,14 @@ func (s *Service) Upload(r *http.Request) (any, error) {
 			return core.Conflict("not_allowed_now")
 		}
 		// The file is written first: a leftover file is harmless, a row without one is not.
-		if err := s.Store.Put(r.Context(), key, data); err != nil {
+		if err := s.Store.Put(r.Context(), p.key, p.data); err != nil {
 			return err
 		}
 		err := tx.QueryRow(r.Context(), `insert into photos (order_id, maker_id, stage, caption, sha256, storage_key, mime, bytes, uploaded_by)
 			values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (order_id, stage, sha256) do nothing returning id`,
-			orderID, makerID, stage, strings.TrimSpace(r.FormValue("caption")), hash, key, "image/"+format, len(data), a.UserID).Scan(&out.ID)
+			orderID, makerID, stage, strings.TrimSpace(r.FormValue("caption")), p.hash, p.key, p.mime, len(p.data), a.UserID).Scan(&out.ID)
 		if errors.Is(err, pgx.ErrNoRows) { // the same photo sent twice
-			return tx.QueryRow(r.Context(), `select id from photos where order_id = $1 and stage = $2 and sha256 = $3`, orderID, stage, hash).Scan(&out.ID)
+			return tx.QueryRow(r.Context(), `select id from photos where order_id = $1 and stage = $2 and sha256 = $3`, orderID, stage, p.hash).Scan(&out.ID)
 		}
 		return err
 	})
@@ -144,15 +158,54 @@ func (s *Service) Upload(r *http.Request) (any, error) {
 	return out, nil
 }
 
+// UploadScrap adds a photo to a scrap request that is still open.
+func (s *Service) UploadScrap(r *http.Request) (any, error) {
+	id, err := core.PathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	ctx, a := r.Context(), core.ActorFrom(r.Context())
+	if !a.Can("stock.manage") {
+		return nil, core.Forbidden
+	}
+	p, err := receive(r)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.DB.As(ctx, a, "stock.manage", func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(ctx, `select status from scraps where id = $1 for update`, id).Scan(&status); err != nil {
+			return err
+		}
+		if status != "requested" && status != "approved" {
+			return core.Conflict("not_allowed_now")
+		}
+		if err := s.Store.Put(ctx, p.key, p.data); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into scrap_photos (scrap_id, sha256, storage_key, mime, bytes, uploaded_by) values ($1,$2,$3,$4,$5,$6) on conflict do nothing`, id, p.hash, p.key, p.mime, len(p.data), a.UserID)
+		return err
+	})
+}
+
+// ServeScrap sends a scrap photo to staff who handle stock there.
+func (s *Service) ServeScrap(w http.ResponseWriter, r *http.Request) {
+	s.serve(w, r, "stock.manage", `select storage_key, mime from scrap_photos where id = $1`)
+}
+
 // Serve sends a photo to anyone who may read its order. Makers get a copy
 // without metadata, because phones write the customer's location into it.
 func (s *Service) Serve(w http.ResponseWriter, r *http.Request) {
+	s.serve(w, r, "order.read", `select storage_key, mime from photos where id = $1`)
+}
+
+func (s *Service) serve(w http.ResponseWriter, r *http.Request, permission, query string) {
 	id, err := core.PathID(r, "id")
 	a := core.ActorFrom(r.Context())
 	var key, mime string
 	if err == nil {
-		err = s.DB.As(r.Context(), a, "order.read", func(tx pgx.Tx) error {
-			return tx.QueryRow(r.Context(), `select storage_key, mime from photos where id = $1`, id).Scan(&key, &mime)
+		err = s.DB.As(r.Context(), a, permission, func(tx pgx.Tx) error {
+			return tx.QueryRow(r.Context(), query, id).Scan(&key, &mime)
 		})
 	}
 	var data []byte

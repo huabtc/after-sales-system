@@ -41,7 +41,9 @@
     "moves": "Stock movements",
     "counts": "Stock counts",
     "parts": "Parts list",
-    "imports": "Excel import"
+    "imports": "Excel import",
+    "oldParts": "Removed parts",
+    "scraps": "Scrap"
   },
   "status": {
     "new": "To assign",
@@ -180,7 +182,13 @@
     "sheet": "File",
     "line": "Row",
     "problem": "Problem",
-    "part_code": "Part code"
+    "part_code": "Part code",
+    "condition": "Condition",
+    "scrap_reason": "Reason",
+    "loss": "Loss",
+    "disposal": "Disposal",
+    "item": "Item",
+    "source": "Type"
   },
   "password_": {
     "title": "Change password",
@@ -192,7 +200,9 @@
     "cases": "Repair cases to review",
     "openTotal": "Open orders",
     "low": "Parts below minimum",
-    "counts": "Counts to review"
+    "counts": "Counts to review",
+    "old": "Removed parts to handle",
+    "scraps": "Scrap to review"
   },
   "order": {
     "search": "Search order, serial, tracking number or customer",
@@ -345,7 +355,11 @@
     "already_there": "This machine is already registered",
     "must_be_empty": "Leave empty, this product has no serial number",
     "bad_date": "Write year-month-day, such as 2026-06-01",
-    "number_rounded": "Excel rounded this long number. Format the cell as text and type it again"
+    "number_rounded": "Excel rounded this long number. Format the cell as text and type it again",
+    "needs_old_parts": "Register the removed parts first.",
+    "old_part_first": "Undo the old part registration before putting this part back.",
+    "own_scrap": "You cannot review your own request.",
+    "order_not_here": "No such order at this center"
   },
   "partKind": {
     "part": "Part",
@@ -357,7 +371,9 @@
     "use": "Used on order",
     "unuse": "Returned from order",
     "issue": "Issued",
-    "count": "Count adjustment"
+    "count": "Count adjustment",
+    "refurb": "Refurbished",
+    "scrap": "Scrapped"
   },
   "countStatus": {
     "review": "Waiting for review",
@@ -375,7 +391,7 @@
     "find": "Search by code or name",
     "noPart": "No part found",
     "newCount": "New count",
-    "countHint": "Add each part you counted with the real quantity. Parts you leave out do not change.",
+    "countHint": "Add each part you counted with the real quantity. Add a part again to enter its refurbished ones. Parts you leave out do not change.",
     "send": "Send for review",
     "accept": "Accept and adjust",
     "sendBack": "Send back",
@@ -402,5 +418,66 @@
     "bad": "There are problems, so nothing was saved. Correct them in Excel and choose the file again.",
     "more": "Only the first problems are listed.",
     "another": "Import another file"
+  },
+  "condition": {
+    "new": "New",
+    "refurb": "Refurbished"
+  },
+  "oldStatus": {
+    "judge": "To decide",
+    "refurb": "Refurbishing",
+    "stocked": "Refurbished, in stock",
+    "supplier": "To supplier",
+    "claimed": "Sent to supplier",
+    "scrap": "Scrap requested",
+    "scrapped": "Scrapped",
+    "customer": "Kept by customer",
+    "absent": "No old part",
+    "open": "Open"
+  },
+  "oldAct": {
+    "refurb": "Refurbish",
+    "supplier": "Return to supplier",
+    "stock": "Refurbished, add to stock",
+    "claimed": "Mark as returned",
+    "scrap": "Request scrap"
+  },
+  "old": {
+    "title": "Removed parts",
+    "hint": "Register the old part for every part replaced. The order cannot go to inspection without it.",
+    "missing": "{n} old parts not registered",
+    "to_judge": "Hand in to center",
+    "to_customer": "Customer keeps it",
+    "to_absent": "No old part",
+    "register": "Register",
+    "undo": "Undo",
+    "absentWhy": "Reason (required if there is none)",
+    "search": "Search number, order or part",
+    "noteFor": "Note (required to request scrap)"
+  },
+  "scrapSource": {
+    "stock": "Part or material in stock",
+    "old_part": "Removed part",
+    "product": "Customer product"
+  },
+  "scrapStatus": {
+    "requested": "Requested",
+    "approved": "To dispose",
+    "rejected": "Rejected",
+    "disposed": "Disposed"
+  },
+  "scrap": {
+    "search": "Search scrap, part, order or serial",
+    "add": "Request scrap",
+    "hint": "Request scrap for removed parts on their own page. Stock is reduced only after approval.",
+    "what": "What to scrap",
+    "approve": "Approve",
+    "reject": "Reject",
+    "decision": "Note (required to reject)",
+    "dispose": "Record disposal",
+    "disposeHow": "How it was disposed of, such as which recycler",
+    "own": "Somebody else has to review your own request.",
+    "photo": "Upload photo",
+    "photoAlt": "Scrap photo"
   }
 }

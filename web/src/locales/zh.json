@@ -41,7 +41,9 @@
     "moves": "出入库记录",
     "counts": "盘点",
     "parts": "配件资料",
-    "imports": "Excel 导入"
+    "imports": "Excel 导入",
+    "oldParts": "旧件处理",
+    "scraps": "报废"
   },
   "status": {
     "new": "待派单",
@@ -180,7 +182,13 @@
     "sheet": "文件",
     "line": "行",
     "problem": "问题",
-    "part_code": "配件编号"
+    "part_code": "配件编号",
+    "condition": "新旧",
+    "scrap_reason": "报废原因",
+    "loss": "损失金额",
+    "disposal": "处置方式",
+    "item": "物品",
+    "source": "类别"
   },
   "password_": {
     "title": "修改密码",
@@ -192,7 +200,9 @@
     "cases": "待审核的维修案例",
     "openTotal": "未完成工单",
     "low": "低于最低库存的配件",
-    "counts": "待审核的盘点"
+    "counts": "待审核的盘点",
+    "old": "待处理的旧件",
+    "scraps": "待审批的报废"
   },
   "order": {
     "search": "搜索工单号、序列号、运单号、客户",
@@ -345,7 +355,11 @@
     "already_there": "这台机器已经登记过",
     "must_be_empty": "这个产品没有出厂序列号，请留空",
     "bad_date": "请写成 年-月-日，例如 2026-06-01",
-    "number_rounded": "Excel 已把长数字改成近似值，请把单元格设为文本后重新填写"
+    "number_rounded": "Excel 已把长数字改成近似值，请把单元格设为文本后重新填写",
+    "needs_old_parts": "请先登记拆下的旧件。",
+    "old_part_first": "请先撤销这个配件的旧件登记，再退料。",
+    "own_scrap": "不能审批自己提交的报废，请由其他人处理。",
+    "order_not_here": "这个中心没有这张工单"
   },
   "partKind": {
     "part": "配件",
@@ -357,7 +371,9 @@
     "use": "工单用料",
     "unuse": "工单退料",
     "issue": "耗料领用",
-    "count": "盘点调整"
+    "count": "盘点调整",
+    "refurb": "翻新入库",
+    "scrap": "报废"
   },
   "countStatus": {
     "review": "待审核",
@@ -375,7 +391,7 @@
     "find": "输入编号或名称查找",
     "noPart": "没有找到配件",
     "newCount": "新建盘点",
-    "countHint": "逐个加入点过的配件，填实际数量。没有加入的配件不变。",
+    "countHint": "逐个加入点过的配件，填实际数量。同一个配件再加一次，可以填翻新件的数量。没有加入的配件不变。",
     "send": "提交审核",
     "accept": "确认差异并调整",
     "sendBack": "退回重盘",
@@ -402,5 +418,66 @@
     "bad": "有问题，没有写入任何内容。请在 Excel 里改好后重新选择文件。",
     "more": "问题太多，只列出前面一部分。",
     "another": "再导入一个文件"
+  },
+  "condition": {
+    "new": "新件",
+    "refurb": "翻新件"
+  },
+  "oldStatus": {
+    "judge": "待判定",
+    "refurb": "翻新中",
+    "stocked": "已翻新入库",
+    "supplier": "待退供应商",
+    "claimed": "已退供应商",
+    "scrap": "报废审批中",
+    "scrapped": "已报废",
+    "customer": "客户留下",
+    "absent": "没有旧件",
+    "open": "待处理"
+  },
+  "oldAct": {
+    "refurb": "修复再用",
+    "supplier": "退供应商",
+    "stock": "翻新合格，入库",
+    "claimed": "登记已退回",
+    "scrap": "申请报废"
+  },
+  "old": {
+    "title": "旧件去向",
+    "hint": "每换一个配件，都要登记拆下的旧件，否则不能送检。",
+    "missing": "还差 {n} 个旧件没登记",
+    "to_judge": "交回中心",
+    "to_customer": "客户留下",
+    "to_absent": "没有旧件",
+    "register": "登记",
+    "undo": "撤销",
+    "absentWhy": "原因（没有旧件时必填）",
+    "search": "搜索旧件号、工单号、配件",
+    "noteFor": "说明（申请报废时必填）"
+  },
+  "scrapSource": {
+    "stock": "库存配件或耗料",
+    "old_part": "旧件",
+    "product": "客户产品"
+  },
+  "scrapStatus": {
+    "requested": "待审批",
+    "approved": "待处置",
+    "rejected": "已驳回",
+    "disposed": "已处置"
+  },
+  "scrap": {
+    "search": "搜索报废单、配件、工单、序列号",
+    "add": "申请报废",
+    "hint": "旧件请在“旧件处理”里申请报废。审批通过后才扣减库存。",
+    "what": "报废什么",
+    "approve": "批准报废",
+    "reject": "驳回",
+    "decision": "审批说明（驳回时必填）",
+    "dispose": "登记处置",
+    "disposeHow": "怎么处置的，例如交给哪家回收商",
+    "own": "自己提交的报废要由其他人审批。",
+    "photo": "上传照片",
+    "photoAlt": "报废照片"
   }
 }

@@ -71,13 +71,13 @@ const titles = { receive: 'stock.receive', issue: 'stock.issue', minimum: 'stock
         <table>
           <thead><tr><th>{{ t('field.part_code') }}</th><th>{{ t('field.name') }}</th><th class="n">{{ t('field.quantity') }}</th><th class="n">{{ t('field.minimum') }}</th><th>{{ t('field.place') }}</th><th v-if="can('stock.manage')"></th></tr></thead>
           <tbody>
-            <tr v-for="x in list.items" :key="x.part_id + '-' + x.org_id">
+            <tr v-for="x in list.items" :key="x.part_id + '-' + x.org_id + x.condition">
               <td>{{ x.code }}</td>
-              <td>{{ named(x) }}<div v-if="x.kind === 'consumable'" class="hint">{{ t('partKind.consumable') }}</div></td>
-              <td class="n"><span v-if="x.quantity < x.minimum" class="tag bad">{{ t('stock.lowTag') }}</span> <strong>{{ x.quantity }}</strong> {{ x.unit }}</td>
-              <td class="n">{{ x.minimum }}</td>
+              <td>{{ named(x) }}<div v-if="x.kind === 'consumable'" class="hint">{{ t('partKind.consumable') }}</div><div v-if="x.condition === 'refurb'" class="hint">{{ t('condition.refurb') }}</div></td>
+              <td class="n"><span v-if="x.low" class="tag bad">{{ t('stock.lowTag') }}</span> <strong>{{ x.quantity }}</strong> {{ x.unit }}</td>
+              <td class="n">{{ x.condition === 'new' ? x.minimum : '' }}</td>
               <td>{{ x.org_name }}</td>
-              <td v-if="can('stock.manage')"><span class="row" style="flex-wrap: nowrap"><button class="link" @click="open('receive', x)">{{ t('stock.receive') }}</button><button class="link" @click="open('minimum', x)">{{ t('stock.setMinimum') }}</button></span></td>
+              <td v-if="can('stock.manage')"><span v-if="x.condition === 'new'" class="row" style="flex-wrap: nowrap"><button class="link" @click="open('receive', x)">{{ t('stock.receive') }}</button><button class="link" @click="open('minimum', x)">{{ t('stock.setMinimum') }}</button></span></td>
             </tr>
           </tbody>
         </table>

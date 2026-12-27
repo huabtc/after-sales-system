@@ -29,6 +29,8 @@ const menu = computed(() =>
         { to: '/stock', key: 'stock', ok: can('stock.read') },
         { to: '/stock/moves', key: 'moves', ok: can('stock.read') },
         { to: '/stock/counts', key: 'counts', ok: can('stock.manage') },
+        { to: '/old-parts', key: 'oldParts', ok: can('stock.manage') },
+        { to: '/scraps', key: 'scraps', ok: can('stock.manage') },
         { to: '/parts', key: 'parts', ok: can('stock.read') },
       ],
     },

@@ -44,11 +44,13 @@ func recordGap(ctx context.Context, tx pgx.Tx, a *core.Actor, id int64) (string,
 	if err := db.Scope(ctx, tx, a, "order.read"); err != nil {
 		return "", err
 	}
-	var record, before, after bool
+	var record, before, after, old bool
 	err := tx.QueryRow(ctx, `select
 		exists (select 1 from repair_records where order_id = $1 and fault_code_id is not null and cause <> '' and action <> ''),
 		exists (select 1 from photos where order_id = $1 and stage = 'before'),
-		exists (select 1 from photos where order_id = $1 and stage = 'after')`, id).Scan(&record, &before, &after)
+		exists (select 1 from photos where order_id = $1 and stage = 'after'),
+		not exists (select 1 from (`+usedParts+`) u where u.order_id = $1 and u.kind = 'part' group by u.part_id
+			having sum(u.quantity) > coalesce((select sum(quantity) from old_parts where order_id = $1 and part_id = u.part_id and status <> 'void'), 0))`, id).Scan(&record, &before, &after, &old)
 	switch {
 	case err != nil:
 		return "", err
@@ -58,6 +60,8 @@ func recordGap(ctx context.Context, tx pgx.Tx, a *core.Actor, id int64) (string,
 		return "needs_before_photo", nil
 	case !after:
 		return "needs_after_photo", nil
+	case !old:
+		return "needs_old_parts", nil
 	}
 	return "", nil
 }

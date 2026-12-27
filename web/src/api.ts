@@ -135,6 +135,7 @@ export interface OrderDetail {
   order: Order
   record: RepairRecord | null
   parts: UsedPart[]
+  old_parts: OrderOldPart[]
   photos: Photo[]
   events: { at: string; user: string | null; action: string; from: string | null; to: string | null; note: string }[]
   actions: string[]
@@ -197,9 +198,11 @@ export interface UsedPart {
   unit: string
   org_id: number
   org_name: string
+  condition: 'new' | 'refurb'
   quantity: number
+  kind: 'part' | 'consumable'
 }
-export interface AvailablePart extends UsedPart {
+export interface AvailablePart extends Omit<UsedPart, 'kind'> {
   fits: boolean
 }
 export interface Part {
@@ -216,8 +219,10 @@ export interface StockItem extends Omit<Part, 'id' | 'active' | 'products'> {
   org_id: number
   org_name: string
   part_id: number
+  condition: 'new' | 'refurb'
   quantity: number
   minimum: number
+  low: boolean
 }
 export interface StockMove {
   id: number
@@ -227,6 +232,7 @@ export interface StockMove {
   code: string
   name: string
   name_en: string
+  condition: 'new' | 'refurb'
   quantity: number
   balance: number
   order_id: number | null
@@ -247,7 +253,7 @@ export interface StockCount {
   created_at: string
   reviewer: string | null
   mine: boolean
-  lines: { part_id: number; code: string; name: string; name_en: string; recorded: number; counted: number }[]
+  lines: { part_id: number; code: string; name: string; name_en: string; condition: 'new' | 'refurb'; recorded: number; counted: number }[]
 }
 export interface ImportResult {
   rows: number
@@ -261,4 +267,48 @@ export interface Place {
   name_en: string
   kind: string
   currency: string | null
+}
+export interface OrderOldPart {
+  id: number
+  number: string
+  part_id: number
+  code: string
+  name: string
+  name_en: string
+  quantity: number
+  status: string
+  note: string
+}
+export interface OldPart extends Omit<OrderOldPart, 'part_id'> {
+  org_name: string
+  order_id: number
+  order_number: string
+  unit: string
+  created_at: string
+  actions: string[]
+}
+export interface Scrap {
+  id: number
+  number: string
+  org_name: string
+  source: string
+  code: string | null
+  name: string
+  name_en: string
+  serial: string | null
+  condition: 'new' | 'refurb' | null
+  quantity: number
+  order_id: number | null
+  order_number: string | null
+  reason: string
+  loss: number | null
+  currency: string | null
+  status: string
+  review_note: string
+  disposal: string
+  created_by: string
+  reviewer: string | null
+  mine: boolean
+  created_at: string
+  photos: number[]
 }

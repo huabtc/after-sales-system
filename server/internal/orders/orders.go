@@ -15,6 +15,7 @@ import (
 
 	"aftersales/internal/core"
 	"aftersales/internal/db"
+	"aftersales/internal/stock"
 )
 
 type Service struct{ DB *db.DB }
@@ -145,6 +146,7 @@ type detail struct {
 	Order   *Order   `json:"order"`
 	Record  *Record  `json:"record"`
 	Parts   []Part   `json:"parts"`
+	Old     []Old    `json:"old_parts"`
 	Photos  []Photo  `json:"photos"`
 	Events  []Event  `json:"events"`
 	Actions []string `json:"actions"` // what the caller may do now
@@ -168,6 +170,9 @@ func (s *Service) Get(r *http.Request) (any, error) {
 			return err
 		}
 		if d.Parts, err = partsOf(ctx, tx, id); err != nil {
+			return err
+		}
+		if d.Old, err = oldOf(ctx, tx, id); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `select id, stage, caption, uploaded_at from photos where order_id = $1 order by id`, id)
@@ -730,8 +735,10 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 		Orders  map[string]int `json:"orders"`
 		Returns int            `json:"returns"`
 		Cases   int            `json:"cases"`
-		Low     int            `json:"low"`    // parts below their minimum
-		Counts  int            `json:"counts"` // stock counts waiting for review
+		Low     int            `json:"low"`       // parts below their minimum
+		Counts  int            `json:"counts"`    // stock counts waiting for review
+		Old     int            `json:"old_parts"` // removed parts waiting for a decision
+		Scraps  int            `json:"scraps"`    // scrap requests waiting for review
 	}{Orders: map[string]int{}}
 	err := s.DB.As(ctx, a, "order.read", func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `select status, count(*) from work_orders where closed_at is null group by status`)
@@ -755,7 +762,8 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 			if err := db.Scope(ctx, tx, a, "stock.manage"); err != nil {
 				return err
 			}
-			if err := tx.QueryRow(ctx, `select (select count(*) from stock where quantity < minimum), (select count(*) from stock_counts where status = 'review')`).Scan(&out.Low, &out.Counts); err != nil {
+			if err := tx.QueryRow(ctx, `select (select count(*) from stock s where `+stock.Low+`), (select count(*) from stock_counts where status = 'review'),
+				(select count(*) from old_parts where status in ('judge','refurb','supplier')), (select count(*) from scraps where status = 'requested')`).Scan(&out.Low, &out.Counts, &out.Old, &out.Scraps); err != nil {
 				return err
 			}
 		}
