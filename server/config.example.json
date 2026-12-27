@@ -1,0 +1,7 @@
+{
+  "database_url": "postgres://USER:PASSWORD@localhost:5432/aftersales",
+  "addr": ":8080",
+  "file_dir": "data/files",
+  "web_dir": "../web/dist",
+  "cookie_secure": true
+}

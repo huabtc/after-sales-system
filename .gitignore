@@ -1,0 +1,10 @@
+# Real settings hold secrets. Only the example files belong in the repository.
+config.json
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+server/data/
+/server/server

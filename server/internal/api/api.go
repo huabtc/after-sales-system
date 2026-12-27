@@ -1,0 +1,115 @@
+// Package api connects the modules to HTTP routes.
+package api
+
+import (
+	"io/fs"
+	"net/http"
+	"path"
+	"strings"
+
+	"aftersales/internal/auth"
+	"aftersales/internal/catalog"
+	"aftersales/internal/core"
+	"aftersales/internal/db"
+	"aftersales/internal/orders"
+	"aftersales/internal/org"
+	"aftersales/internal/photos"
+	"aftersales/internal/returns"
+	"aftersales/internal/users"
+)
+
+type Config struct {
+	DB           *db.DB
+	Store        photos.Store
+	SecureCookie bool
+	Web          fs.FS // the built admin site, or nil
+}
+
+func New(c Config) http.Handler {
+	signIn := &auth.Service{DB: c.DB, SecureCookie: c.SecureCookie}
+	orgs, people, cat := &org.Service{DB: c.DB}, &users.Service{DB: c.DB}, &catalog.Service{DB: c.DB}
+	ord, ret, pic := &orders.Service{DB: c.DB}, &returns.Service{DB: c.DB}, &photos.Service{DB: c.DB, Store: c.Store}
+
+	in := http.NewServeMux() // everything here needs a session
+	for route, h := range map[string]func(*http.Request) (any, error){
+		"GET /api/me":                      signIn.Me,
+		"POST /api/me/password":            signIn.ChangePassword,
+		"GET /api/orgs":                    orgs.List,
+		"POST /api/orgs":                   orgs.Create,
+		"PUT /api/orgs/{id}":               orgs.Update,
+		"POST /api/orgs/{id}/move":         orgs.Move,
+		"GET /api/roles":                   people.Roles,
+		"GET /api/users":                   people.List,
+		"POST /api/users":                  people.Create,
+		"PUT /api/users/{id}":              people.Update,
+		"POST /api/users/{id}/password":    people.ResetPassword,
+		"GET /api/catalog":                 cat.Get,
+		"POST /api/makers":                 cat.SaveMaker,
+		"PUT /api/makers/{id}":             cat.SaveMaker,
+		"POST /api/products":               cat.SaveProduct,
+		"PUT /api/products/{id}":           cat.SaveProduct,
+		"POST /api/fault-codes":            cat.SaveFaultCode,
+		"PUT /api/fault-codes/{id}":        cat.SaveFaultCode,
+		"GET /api/summary":                 ord.Summary,
+		"GET /api/devices":                 ord.Lookup,
+		"GET /api/orders":                  ord.List,
+		"POST /api/orders":                 ord.Create,
+		"GET /api/orders/{id}":             ord.Get,
+		"POST /api/orders/{id}/actions":    ord.Act,
+		"PUT /api/orders/{id}/quote":       ord.SetQuote,
+		"GET /api/orders/{id}/technicians": ord.Technicians,
+		"PUT /api/orders/{id}/technician":  ord.Assign,
+		"PUT /api/orders/{id}/record":      ord.SaveRecord,
+		"POST /api/orders/{id}/photos":     pic.Upload,
+		"GET /api/cases":                   ord.Cases,
+		"POST /api/cases/{id}/review":      ord.ReviewCase,
+		"GET /api/returns":                 ret.List,
+		"POST /api/returns":                ret.Create,
+		"GET /api/returns/centers":         ret.Centers,
+		"POST /api/returns/{id}/actions":   ret.Act,
+	} {
+		in.HandleFunc(route, core.JSON(h))
+	}
+	in.HandleFunc("GET /api/photos/{id}", pic.Serve)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/login", signIn.Login)
+	mux.HandleFunc("POST /api/logout", signIn.Logout)
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		if err := c.DB.Pool.Ping(r.Context()); err != nil {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.Write([]byte("ok"))
+	})
+	mux.Handle("/api/", signIn.Require(in))
+	if c.Web != nil {
+		mux.Handle("/", site(c.Web))
+	}
+	return headers(http.NewCrossOriginProtection().Handler(mux))
+}
+
+func headers(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// site serves the built files, and index.html for the addresses of its pages.
+func site(files fs.FS) http.Handler {
+	server := http.FileServerFS(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if _, err := fs.Stat(files, name); name != "" && err == nil && strings.HasPrefix(name, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			server.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFileFS(w, r, files, "index.html")
+	})
+}

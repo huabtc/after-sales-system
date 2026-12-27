@@ -1,0 +1,188 @@
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly field = '',
+  ) {
+    super(code)
+  }
+}
+
+let onSignedOut = () => {}
+export function whenSignedOut(fn: () => void) {
+  onSignedOut = fn
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const form = body instanceof FormData
+  let res: Response
+  try {
+    res = await fetch('/api' + path, {
+      method,
+      headers: body && !form ? { 'Content-Type': 'application/json' } : {},
+      body: form ? body : body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(0, 'offline')
+  }
+  if (res.ok) return res.status === 204 ? (undefined as T) : res.json()
+  const e = await res.json().catch(() => ({ code: 'internal' }))
+  if (res.status === 401 && path !== '/login') onSignedOut()
+  throw new ApiError(res.status, e.code, e.field)
+}
+
+export const api = {
+  get: <T>(path: string) => send<T>('GET', path),
+  post: <T = void>(path: string, body?: unknown) => send<T>('POST', path, body),
+  put: <T = void>(path: string, body?: unknown) => send<T>('PUT', path, body),
+}
+
+export interface Page<T> {
+  items: T[]
+  total: number
+}
+export const PAGE_SIZE = 50
+
+export interface Me {
+  id: number
+  name: string
+  login: string
+  maker_id: number | null
+  must_change_password: boolean
+  grants: { org_id: number | null; role: string; permissions: string[] }[]
+}
+export interface Maker {
+  id: number
+  name: string
+  name_en: string
+  active: boolean
+}
+export interface Product {
+  id: number
+  maker_id: number
+  code: string
+  name: string
+  name_en: string
+  default_mode: 'onsite' | 'mail'
+  has_serial: boolean
+  warranty_months: number
+  active: boolean
+}
+export interface FaultCode {
+  id: number
+  product_id: number
+  code: string
+  name: string
+  name_en: string
+  active: boolean
+}
+export interface Unit {
+  id: number
+  parent_id: number | null
+  path: number[]
+  kind: string
+  name: string
+  name_en: string
+  country: string | null
+  timezone: string | null
+  active: boolean
+}
+export interface Customer {
+  name: string
+  phone: string
+  email: string
+  address: string
+}
+export interface Order {
+  id: number
+  number: string
+  org_id: number
+  org_name: string
+  product_id: number
+  serial: string
+  purchase_date: string
+  purchase_order: string
+  mode: 'onsite' | 'mail'
+  cover: string
+  warranty_until: string
+  status: string
+  outcome: string | null
+  fault: string
+  technician_id: number | null
+  technician: string | null
+  quote_amount: number | null
+  quote_currency: string | null
+  inbound_tracking: string
+  outbound_tracking: string
+  version: number
+  created_at: string
+  customer: Customer | null
+}
+export interface Photo {
+  id: number
+  stage: string
+  caption: string
+}
+export interface RepairRecord {
+  machine_code: string
+  fault_code_id: number | null
+  checks: string
+  cause: string
+  action: string
+  minutes: number | null
+}
+export interface OrderDetail {
+  order: Order
+  record: RepairRecord | null
+  photos: Photo[]
+  events: { at: string; user: string | null; action: string; from: string | null; to: string | null; note: string }[]
+  actions: string[]
+  next_to: string
+  blocked: string
+  return_number: string | null
+}
+export interface ReturnRequest {
+  id: number
+  number: string
+  org_id: number
+  org_name: string
+  product_id: number
+  order_id: number | null
+  order_number: string | null
+  serial: string
+  reason: string
+  resolution: string
+  description: string
+  tracking: string
+  status: string
+  decision_note: string
+  version: number
+  by_maker: boolean
+  created_at: string
+  actions: string[]
+}
+export interface RepairCase extends RepairRecord {
+  order_id: number
+  number: string
+  product_id: number
+  status: string
+  note: string
+  fault: string
+  closed_at: string
+  photos: Photo[]
+}
+export interface Role {
+  id: number
+  code: string
+  name: string
+  name_en: string
+  kind: 'staff' | 'maker'
+}
+export interface User {
+  id: number
+  login: string
+  name: string
+  maker_id: number | null
+  active: boolean
+  assignments: { role_id: number; org_id: number | null }[]
+}
