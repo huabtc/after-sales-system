@@ -64,3 +64,7 @@ cd web && npm test
 ```
 
 后端测试会自己建立临时数据库，用完删除。没有设置 `TEST_DATABASE_URL` 时会跳过需要数据库的测试。
+
+## 许可证
+
+[Apache-2.0](LICENSE)
