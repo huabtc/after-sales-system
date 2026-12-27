@@ -39,10 +39,8 @@ type config struct {
 	WebDir         string `json:"web_dir"`          // the built admin site; empty to serve the API only
 	AppDir         string `json:"app_dir"`          // the built browser version of the phone app, served at /app/; may be empty
 	CookieSecure   bool   `json:"cookie_secure"`    // false only for local use without HTTPS
-	SecretKey      string `json:"secret_key"`       // encrypts two-step secrets; losing it means everybody links their phone again
+	SecretKey      string `json:"secret_key"`       // encrypts two-step secrets, made at first start; losing it means everybody links their phone again
 	RequireTwoStep bool   `json:"require_two_step"` // for staff accounts
-
-	key []byte
 }
 
 func load(path string) (c config, err error) {
@@ -59,9 +57,6 @@ func load(path string) (c config, err error) {
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("%s: database_url is empty", path)
-	}
-	if c.key, err = auth.ParseKey(c.SecretKey); err != nil {
-		return c, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
 }
@@ -90,6 +85,10 @@ func run() error {
 	if err := d.Migrate(ctx); err != nil {
 		return err
 	}
+	key, err := secretKey(ctx, d, *path, conf.SecretKey)
+	if err != nil {
+		return err
+	}
 	if args := flag.Args(); len(args) > 0 {
 		switch {
 		case args[0] == "init":
@@ -110,7 +109,7 @@ func run() error {
 	srv := &http.Server{
 		Addr: conf.Addr,
 		Handler: api.New(api.Config{DB: d, Store: photos.Dir(conf.FileDir),
-			SecureCookie: conf.CookieSecure, Key: conf.key, RequireTwoStep: conf.RequireTwoStep, App: app, Web: web}),
+			SecureCookie: conf.CookieSecure, Key: key, RequireTwoStep: conf.RequireTwoStep, App: app, Web: web}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       2 * time.Minute, // photos over slow connections
 		IdleTimeout:       2 * time.Minute,

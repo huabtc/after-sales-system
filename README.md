@@ -35,7 +35,7 @@
 # 1. 编译管理后台
 cd web && npm ci && npm run build
 
-# 2. 准备配置文件，填入数据库地址和用 openssl rand -base64 32 生成的 secret_key
+# 2. 准备配置文件，填入数据库地址，secret_key 留空
 cd ../server && cp config.example.json config.json
 
 # 3. 建立总部和第一个管理员，屏幕上会显示一次临时密码
@@ -69,7 +69,7 @@ go run ./cmd/server
 | 字段 | 说明 |
 |---|---|
 | `database_url` | 数据库地址，含密码。该数据库用户要有 `CREATEROLE` 权限，首次启动时会建立一个受限角色 `aftersales_app`。正式环境请在地址里加 `sslmode=verify-full` |
-| `secret_key` | 加密两步验证密钥用的随机密钥，用 `openssl rand -base64 32` 生成。请另外妥善备份：丢失或更换后，所有人都要重置并重新绑定验证器 |
+| `secret_key` | 加密两步验证密钥用的随机密钥。留空时，第一次启动会自动生成并写回这个文件。请另外备份：丢失或更换后，所有人都要重置并重新绑定验证器。已有人绑定而这里为空时，程序会拒绝启动，不会换新密钥 |
 | `require_two_step` | 公司人员是否必须开启两步验证，正式环境保持 `true`；本机调试可改为 `false` |
 | `addr` | 监听地址 |
 | `file_dir` | 照片原件的保存位置，要和数据库一起备份 |
