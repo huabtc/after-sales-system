@@ -93,5 +93,3 @@ func warrantyEnd(purchase time.Time, months int) time.Time {
 	last := first.AddDate(0, 1, -1).Day()
 	return time.Date(first.Year(), first.Month(), min(d, last), 0, 0, 0, 0, time.UTC)
 }
-
-var currencies = map[string]string{"US": "USD", "CN": "CNY", "JP": "JPY", "IT": "EUR"}

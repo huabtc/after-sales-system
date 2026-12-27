@@ -134,6 +134,7 @@ export interface RepairRecord {
 export interface OrderDetail {
   order: Order
   record: RepairRecord | null
+  parts: UsedPart[]
   photos: Photo[]
   events: { at: string; user: string | null; action: string; from: string | null; to: string | null; note: string }[]
   actions: string[]
@@ -169,6 +170,7 @@ export interface RepairCase extends RepairRecord {
   note: string
   fault: string
   closed_at: string
+  parts: UsedPart[]
   photos: Photo[]
 }
 export interface Role {
@@ -185,4 +187,78 @@ export interface User {
   maker_id: number | null
   active: boolean
   assignments: { role_id: number; org_id: number | null }[]
+}
+
+export interface UsedPart {
+  part_id: number
+  code: string
+  name: string
+  name_en: string
+  unit: string
+  org_id: number
+  org_name: string
+  quantity: number
+}
+export interface AvailablePart extends UsedPart {
+  fits: boolean
+}
+export interface Part {
+  id: number
+  code: string
+  name: string
+  name_en: string
+  kind: 'part' | 'consumable'
+  unit: string
+  active: boolean
+  products: number[]
+}
+export interface StockItem extends Omit<Part, 'id' | 'active' | 'products'> {
+  org_id: number
+  org_name: string
+  part_id: number
+  quantity: number
+  minimum: number
+}
+export interface StockMove {
+  id: number
+  at: string
+  kind: string
+  org_name: string
+  code: string
+  name: string
+  name_en: string
+  quantity: number
+  balance: number
+  order_id: number | null
+  reference: string | null
+  unit_cost: number | null
+  currency: string | null
+  supplier: string
+  note: string
+  user: string
+}
+export interface StockCount {
+  id: number
+  number: string
+  org_name: string
+  status: string
+  note: string
+  created_by: string
+  created_at: string
+  reviewer: string | null
+  mine: boolean
+  lines: { part_id: number; code: string; name: string; name_en: string; recorded: number; counted: number }[]
+}
+export interface ImportResult {
+  rows: number
+  saved: boolean
+  problems: { line: number; field: string; code: string }[]
+  more: boolean
+}
+export interface Place {
+  id: number
+  name: string
+  name_en: string
+  kind: string
+  currency: string | null
 }

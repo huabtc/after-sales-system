@@ -23,6 +23,15 @@ const menu = computed(() =>
       ],
     },
     { title: 'returnsGroup', items: [{ to: '/returns', key: 'returns', ok: can('return.read') }] },
+    {
+      title: 'stockGroup',
+      items: [
+        { to: '/stock', key: 'stock', ok: can('stock.read') },
+        { to: '/stock/moves', key: 'moves', ok: can('stock.read') },
+        { to: '/stock/counts', key: 'counts', ok: can('stock.manage') },
+        { to: '/parts', key: 'parts', ok: can('stock.read') },
+      ],
+    },
     { title: 'knowledge', items: [{ to: '/cases', key: 'cases', ok: can('order.read') }] },
     {
       title: 'settings',
@@ -30,6 +39,7 @@ const menu = computed(() =>
         { to: '/orgs', key: 'orgs', ok: can('org.manage') },
         { to: '/users', key: 'users', ok: can('user.manage') || can('maker.manage') },
         { to: '/catalog', key: 'catalog', ok: can('catalog.manage') || can('maker.manage') },
+        { to: '/imports', key: 'imports', ok: can('data.import') },
       ],
     },
   ]

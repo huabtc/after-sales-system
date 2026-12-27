@@ -23,11 +23,10 @@ export function named(x?: { name: string; name_en: string } | null) {
 
 export function errorText(e: unknown) {
   if (!(e instanceof ApiError)) return t('error.internal')
-  const key = 'error.' + e.code
-  const text = te(key) ? t(key) : t('error.internal')
   const field = 'field.' + e.field.replace('customer.', '')
-  return e.field && te(field) ? `${t(field)}: ${text}` : text
+  return e.field && te(field) ? `${t(field)}: ${codeText(e.code)}` : codeText(e.code)
 }
+export const codeText = (code: string) => (te('error.' + code) ? t('error.' + code) : t('error.internal'))
 
 const lang = () => (i18n.global.locale.value === 'zh' ? 'zh-CN' : 'en-US')
 export const dateTime = (s: string) => new Date(s).toLocaleString(lang(), { dateStyle: 'medium', timeStyle: 'short' })

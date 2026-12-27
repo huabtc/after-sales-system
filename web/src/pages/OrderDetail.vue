@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api, type OrderDetail } from '../api'
+import OrderParts from '../components/OrderParts.vue'
 import Photos from '../components/Photos.vue'
 import Status from '../components/Status.vue'
 import { currencyOf, dateTime, fromSmallest, money, named, toSmallest } from '../i18n'
@@ -25,6 +26,13 @@ const o = computed(() => d.value!.order)
 const may = (action: string) => !!d.value?.actions.includes(action)
 const codes = computed(() => session.catalog.fault_codes.filter((f) => f.product_id === o.value.product_id && (f.active || f.id === rec.fault_code_id)))
 const showRecord = computed(() => !!d.value && (!!d.value.record || may('record') || d.value.photos.length > 0))
+const showParts = computed(() => !!d.value && (may('parts') || d.value.parts.length > 0))
+
+/** Reloads what other parts of the page changed, and keeps text being typed. */
+async function refresh() {
+  const fresh = await api.get<OrderDetail>(path)
+  d.value = { ...fresh, record: d.value!.record }
+}
 
 async function load() {
   d.value = await api.get<OrderDetail>(path)
@@ -71,9 +79,7 @@ function upload(stage: string, e: Event) {
         await api.post(path + '/photos', form)
       }
     } finally {
-      // Only the photos and the next step changed; keep text being typed.
-      const fresh = await api.get<OrderDetail>(path)
-      d.value = { ...d.value!, photos: fresh.photos, blocked: fresh.blocked }
+      await refresh()
     }
   })
 }
@@ -151,6 +157,7 @@ const blocked = computed(() => (d.value!.blocked === 'needs_record' && dirty.val
           <Photos v-if="d.photos.length" :photos="d.photos" />
           <p v-else class="hint">{{ t('none') }}</p>
         </section>
+        <OrderParts v-if="showParts" :order="o" :parts="d.parts" :editable="may('parts')" @changed="refresh" @stale="load" />
       </div>
 
       <div class="stack">

@@ -15,6 +15,8 @@ import (
 	"aftersales/internal/org"
 	"aftersales/internal/photos"
 	"aftersales/internal/returns"
+	"aftersales/internal/sheet"
+	"aftersales/internal/stock"
 	"aftersales/internal/users"
 )
 
@@ -30,47 +32,69 @@ func New(c Config) http.Handler {
 	orgs, people, cat := &org.Service{DB: c.DB}, &users.Service{DB: c.DB}, &catalog.Service{DB: c.DB}
 	ord, ret, pic := &orders.Service{DB: c.DB}, &returns.Service{DB: c.DB}, &photos.Service{DB: c.DB, Store: c.Store}
 
+	parts := &stock.Service{DB: c.DB}
+
 	in := http.NewServeMux() // everything here needs a session
 	for route, h := range map[string]func(*http.Request) (any, error){
-		"GET /api/me":                      signIn.Me,
-		"POST /api/me/password":            signIn.ChangePassword,
-		"GET /api/orgs":                    orgs.List,
-		"POST /api/orgs":                   orgs.Create,
-		"PUT /api/orgs/{id}":               orgs.Update,
-		"POST /api/orgs/{id}/move":         orgs.Move,
-		"GET /api/roles":                   people.Roles,
-		"GET /api/users":                   people.List,
-		"POST /api/users":                  people.Create,
-		"PUT /api/users/{id}":              people.Update,
-		"POST /api/users/{id}/password":    people.ResetPassword,
-		"GET /api/catalog":                 cat.Get,
-		"POST /api/makers":                 cat.SaveMaker,
-		"PUT /api/makers/{id}":             cat.SaveMaker,
-		"POST /api/products":               cat.SaveProduct,
-		"PUT /api/products/{id}":           cat.SaveProduct,
-		"POST /api/fault-codes":            cat.SaveFaultCode,
-		"PUT /api/fault-codes/{id}":        cat.SaveFaultCode,
-		"GET /api/summary":                 ord.Summary,
-		"GET /api/devices":                 ord.Lookup,
-		"GET /api/orders":                  ord.List,
-		"POST /api/orders":                 ord.Create,
-		"GET /api/orders/{id}":             ord.Get,
-		"POST /api/orders/{id}/actions":    ord.Act,
-		"PUT /api/orders/{id}/quote":       ord.SetQuote,
-		"GET /api/orders/{id}/technicians": ord.Technicians,
-		"PUT /api/orders/{id}/technician":  ord.Assign,
-		"PUT /api/orders/{id}/record":      ord.SaveRecord,
-		"POST /api/orders/{id}/photos":     pic.Upload,
-		"GET /api/cases":                   ord.Cases,
-		"POST /api/cases/{id}/review":      ord.ReviewCase,
-		"GET /api/returns":                 ret.List,
-		"POST /api/returns":                ret.Create,
-		"GET /api/returns/centers":         ret.Centers,
-		"POST /api/returns/{id}/actions":   ret.Act,
+		"GET /api/me":                        signIn.Me,
+		"POST /api/me/password":              signIn.ChangePassword,
+		"GET /api/orgs":                      orgs.List,
+		"POST /api/orgs":                     orgs.Create,
+		"PUT /api/orgs/{id}":                 orgs.Update,
+		"POST /api/orgs/{id}/move":           orgs.Move,
+		"GET /api/roles":                     people.Roles,
+		"GET /api/users":                     people.List,
+		"POST /api/users":                    people.Create,
+		"PUT /api/users/{id}":                people.Update,
+		"POST /api/users/{id}/password":      people.ResetPassword,
+		"GET /api/catalog":                   cat.Get,
+		"POST /api/makers":                   cat.SaveMaker,
+		"PUT /api/makers/{id}":               cat.SaveMaker,
+		"POST /api/products":                 cat.SaveProduct,
+		"PUT /api/products/{id}":             cat.SaveProduct,
+		"POST /api/fault-codes":              cat.SaveFaultCode,
+		"PUT /api/fault-codes/{id}":          cat.SaveFaultCode,
+		"GET /api/summary":                   ord.Summary,
+		"GET /api/devices":                   ord.Lookup,
+		"GET /api/orders":                    ord.List,
+		"POST /api/orders":                   ord.Create,
+		"GET /api/orders/{id}":               ord.Get,
+		"POST /api/orders/{id}/actions":      ord.Act,
+		"PUT /api/orders/{id}/quote":         ord.SetQuote,
+		"GET /api/orders/{id}/technicians":   ord.Technicians,
+		"PUT /api/orders/{id}/technician":    ord.Assign,
+		"PUT /api/orders/{id}/record":        ord.SaveRecord,
+		"POST /api/orders/{id}/photos":       pic.Upload,
+		"GET /api/orders/{id}/available":     ord.Available,
+		"POST /api/orders/{id}/parts":        ord.UsePart,
+		"GET /api/parts":                     parts.Parts,
+		"POST /api/parts":                    parts.SavePart,
+		"PUT /api/parts/{id}":                parts.SavePart,
+		"GET /api/stock":                     parts.List,
+		"GET /api/stock/places":              parts.Places,
+		"GET /api/stock/moves":               parts.Moves,
+		"PUT /api/stock/minimum":             parts.SetMinimum,
+		"POST /api/stock/receive":            parts.Receive,
+		"POST /api/stock/issue":              parts.Issue,
+		"GET /api/stock/counts":              parts.Counts,
+		"POST /api/stock/counts":             parts.CreateCount,
+		"POST /api/stock/counts/{id}/review": parts.ReviewCount,
+		"POST /api/imports/parts":            stock.ImportParts(c.DB),
+		"POST /api/imports/stock":            stock.ImportOpening(c.DB),
+		"POST /api/imports/devices":          orders.ImportDevices(c.DB),
+		"GET /api/cases":                     ord.Cases,
+		"POST /api/cases/{id}/review":        ord.ReviewCase,
+		"GET /api/returns":                   ret.List,
+		"POST /api/returns":                  ret.Create,
+		"GET /api/returns/centers":           ret.Centers,
+		"POST /api/returns/{id}/actions":     ret.Act,
 	} {
 		in.HandleFunc(route, core.JSON(h))
 	}
 	in.HandleFunc("GET /api/photos/{id}", pic.Serve)
+	in.HandleFunc("GET /api/imports/parts/template", sheet.Template("parts", stock.PartColumns))
+	in.HandleFunc("GET /api/imports/stock/template", sheet.Template("stock", stock.StockColumns))
+	in.HandleFunc("GET /api/imports/devices/template", sheet.Template("devices", orders.DeviceColumns))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", signIn.Login)

@@ -126,6 +126,7 @@ type Case struct {
 	Action      string     `json:"action"`
 	Minutes     *int       `json:"minutes"`
 	ClosedAt    *time.Time `json:"closed_at"`
+	Parts       []Part     `json:"parts"`
 	Photos      []Photo    `json:"photos"`
 }
 
@@ -145,6 +146,7 @@ func (s *Service) Cases(r *http.Request) (any, error) {
 			return err
 		}
 		rows, err := tx.Query(ctx, `select o.id, o.number, o.product_id, c.status, c.note, o.fault, rr.machine_code, rr.fault_code_id, rr.checks, rr.cause, rr.action, rr.minutes, o.closed_at,
+			coalesce((select jsonb_agg(to_jsonb(u)) from (`+usedParts+`) u where u.order_id = o.id), '[]'),
 			coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'stage', p.stage, 'caption', p.caption, 'uploaded_at', p.uploaded_at) order by p.id) from photos p where p.order_id = o.id), '[]')`+
 			from+fmt.Sprintf(` order by o.closed_at desc, o.id desc limit %d offset %d`, core.PageSize, core.Offset(r)), status, q.Get("product_id"))
 		if err != nil {

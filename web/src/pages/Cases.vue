@@ -70,6 +70,7 @@ const review = async (c: RepairCase, to: string) => {
         <div v-if="row.checks"><dt>{{ t('field.checks') }}</dt><dd>{{ row.checks }}</dd></div>
         <div><dt>{{ t('field.cause') }}</dt><dd>{{ row.cause }}</dd></div>
         <div><dt>{{ t('field.action') }}</dt><dd>{{ row.action }}</dd></div>
+        <div v-if="row.parts.length"><dt>{{ t('order.parts') }}</dt><dd><div v-for="x in row.parts" :key="x.part_id + '-' + x.org_id">{{ x.code }} {{ named(x) }} × {{ x.quantity }}</div></dd></div>
         <div v-if="row.note"><dt>{{ t('field.note') }}</dt><dd>{{ row.note }}</dd></div>
       </dl>
       <Photos :photos="row.photos" />

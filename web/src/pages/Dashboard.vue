@@ -6,7 +6,7 @@ import { can } from '../session'
 import { useTask } from '../useTask'
 
 const { t } = useI18n()
-const data = ref<{ orders: Record<string, number>; returns: number; cases: number }>()
+const data = ref<{ orders: Record<string, number>; returns: number; cases: number; low: number; counts: number }>()
 const { error, run } = useTask()
 void run(async () => (data.value = await api.get('/summary')))
 
@@ -27,6 +27,10 @@ const total = computed(() => bars.value.reduce((a, b) => a + b.n, 0))
       <RouterLink class="card" to="/orders?status=open"><span>{{ t('dash.openTotal') }}</span><strong>{{ total }}</strong></RouterLink>
       <RouterLink v-if="can('return.approve')" class="card" to="/returns?status=requested"><span>{{ t('dash.returns') }}</span><strong>{{ data.returns }}</strong></RouterLink>
       <RouterLink v-if="can('case.review')" class="card" to="/cases?status=review"><span>{{ t('dash.cases') }}</span><strong>{{ data.cases }}</strong></RouterLink>
+      <template v-if="can('stock.manage')">
+        <RouterLink class="card" to="/stock?low=1"><span>{{ t('dash.low') }}</span><strong>{{ data.low }}</strong></RouterLink>
+        <RouterLink class="card" to="/stock/counts"><span>{{ t('dash.counts') }}</span><strong>{{ data.counts }}</strong></RouterLink>
+      </template>
     </div>
     <section class="card">
       <h2>{{ t('dash.open') }}</h2>

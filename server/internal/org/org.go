@@ -199,10 +199,11 @@ func checkActive(ctx context.Context, tx pgx.Tx, u *Unit, activate bool) error {
 	if u.ParentID == nil {
 		return core.Conflict("root_fixed")
 	}
-	var parentActive, children, open bool
+	var parentActive, children, open, stock bool
 	err := tx.QueryRow(ctx, `select (select active from org_units where id = $2),
 		exists (select 1 from org_units where parent_id = $1 and active),
-		exists (select 1 from work_orders where org_id = $1 and closed_at is null)`, u.ID, *u.ParentID).Scan(&parentActive, &children, &open)
+		exists (select 1 from work_orders where org_id = $1 and closed_at is null),
+		exists (select 1 from stock where org_id = $1 and quantity > 0)`, u.ID, *u.ParentID).Scan(&parentActive, &children, &open, &stock)
 	switch {
 	case err != nil:
 		return err
@@ -212,6 +213,8 @@ func checkActive(ctx context.Context, tx pgx.Tx, u *Unit, activate bool) error {
 		return core.Conflict("has_active_children")
 	case !activate && open:
 		return core.Conflict("has_open_orders")
+	case !activate && stock:
+		return core.Conflict("has_stock")
 	}
 	return nil
 }

@@ -144,6 +144,7 @@ type Photo struct {
 type detail struct {
 	Order   *Order   `json:"order"`
 	Record  *Record  `json:"record"`
+	Parts   []Part   `json:"parts"`
 	Photos  []Photo  `json:"photos"`
 	Events  []Event  `json:"events"`
 	Actions []string `json:"actions"` // what the caller may do now
@@ -164,6 +165,9 @@ func (s *Service) Get(r *http.Request) (any, error) {
 			return err
 		}
 		if d.Record, err = getRecord(ctx, tx, id); err != nil {
+			return err
+		}
+		if d.Parts, err = partsOf(ctx, tx, id); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `select id, stage, caption, uploaded_at from photos where order_id = $1 order by id`, id)
@@ -251,6 +255,11 @@ func (s *Service) actions(ctx context.Context, tx pgx.Tx, a *core.Actor, d *deta
 	}
 	if o.Status == "quote" {
 		if err := offer("set_quote", "order.quote"); err != nil {
+			return err
+		}
+	}
+	if o.Status == "repair" {
+		if err := offer("parts", "order.repair"); err != nil {
 			return err
 		}
 	}
@@ -631,7 +640,7 @@ func (s *Service) SetQuote(r *http.Request) (any, error) {
 		}
 		return "order.quote", nil
 	}, func(ctx context.Context, tx pgx.Tx, a *core.Actor, o *Order) error {
-		currency, ok := currencies[strings.Split(o.Number, "-")[0]]
+		currency, ok := core.Currency(strings.Split(o.Number, "-")[0])
 		if !ok {
 			return core.Conflict("no_currency")
 		}
@@ -721,6 +730,8 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 		Orders  map[string]int `json:"orders"`
 		Returns int            `json:"returns"`
 		Cases   int            `json:"cases"`
+		Low     int            `json:"low"`    // parts below their minimum
+		Counts  int            `json:"counts"` // stock counts waiting for review
 	}{Orders: map[string]int{}}
 	err := s.DB.As(ctx, a, "order.read", func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `select status, count(*) from work_orders where closed_at is null group by status`)
@@ -737,6 +748,14 @@ func (s *Service) Summary(r *http.Request) (any, error) {
 				return err
 			}
 			if err := tx.QueryRow(ctx, `select count(*) from return_requests where status = 'requested'`).Scan(&out.Returns); err != nil {
+				return err
+			}
+		}
+		if a.Can("stock.manage") {
+			if err := db.Scope(ctx, tx, a, "stock.manage"); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `select (select count(*) from stock where quantity < minimum), (select count(*) from stock_counts where status = 'review')`).Scan(&out.Low, &out.Counts); err != nil {
 				return err
 			}
 		}

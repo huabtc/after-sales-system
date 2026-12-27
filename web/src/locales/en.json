@@ -35,7 +35,13 @@
     "orgs": "Organization",
     "users": "Accounts and access",
     "catalog": "Makers and products",
-    "toggle": "Show or hide the menu"
+    "toggle": "Show or hide the menu",
+    "stockGroup": "Parts and stock",
+    "stock": "Stock",
+    "moves": "Stock movements",
+    "counts": "Stock counts",
+    "parts": "Parts list",
+    "imports": "Excel import"
   },
   "status": {
     "new": "To assign",
@@ -155,7 +161,26 @@
     "has_serial": "Has a factory serial",
     "warranty_months": "Warranty months",
     "q": "Search text",
-    "outcome": "Result"
+    "outcome": "Result",
+    "part_id": "Part",
+    "quantity": "Quantity",
+    "minimum": "Minimum",
+    "unit": "Unit",
+    "unit_cost": "Unit cost",
+    "supplier": "Supplier",
+    "part_kind": "Type",
+    "products": "Fits products",
+    "counted": "Counted",
+    "recorded": "Recorded",
+    "balance": "Balance",
+    "place": "Location",
+    "reference": "Reference",
+    "at": "Time",
+    "user": "By",
+    "sheet": "File",
+    "line": "Row",
+    "problem": "Problem",
+    "part_code": "Part code"
   },
   "password_": {
     "title": "Change password",
@@ -165,7 +190,9 @@
     "open": "Open orders by status",
     "returns": "Returns to approve",
     "cases": "Repair cases to review",
-    "openTotal": "Open orders"
+    "openTotal": "Open orders",
+    "low": "Parts below minimum",
+    "counts": "Counts to review"
   },
   "order": {
     "search": "Search order, serial, tracking number or customer",
@@ -190,7 +217,13 @@
     "load": "{n} in hand",
     "setQuote": "Save quote",
     "quote": "Quote",
-    "noTech": "No technician available. Add one under Accounts and access."
+    "noTech": "No technician available. Add one under Accounts and access.",
+    "parts": "Parts used",
+    "addPart": "Take part",
+    "putBack": "Put back",
+    "fitsNot": "Does not fit this product",
+    "inStock": "{org}: {n} {unit}",
+    "noStock": "No part in stock matches."
   },
   "act": {
     "advance": "Update status",
@@ -294,6 +327,80 @@
     "root_fixed": "The top organization cannot be moved or disabled.",
     "has_active_children": "Disable or move the units below it first.",
     "has_open_orders": "There are open orders.",
-    "move_into_self": "A unit cannot be moved below itself."
+    "move_into_self": "A unit cannot be moved below itself.",
+    "not_enough_stock": "Not enough stock.",
+    "not_consumable": "Only consumables can be issued. Take parts on an order.",
+    "count_waiting": "A count for this location is already waiting for review.",
+    "own_count": "You cannot review your own count.",
+    "more_than_used": "More than was taken",
+    "has_stock": "It still has stock.",
+    "not_excel": "Not a valid .xlsx file",
+    "sheet_too_large": "Must be under 10 MB",
+    "too_many_rows": "Must be under 20,000 rows",
+    "no_rows": "The first worksheet has no data",
+    "column_missing": "This column is missing",
+    "repeated": "Repeats an earlier row",
+    "unknown": "Not in the system",
+    "stock_exists": "Already has stock records here",
+    "already_there": "This machine is already registered",
+    "must_be_empty": "Leave empty, this product has no serial number",
+    "bad_date": "Write year-month-day, such as 2026-06-01",
+    "number_rounded": "Excel rounded this long number. Format the cell as text and type it again"
+  },
+  "partKind": {
+    "part": "Part",
+    "consumable": "Consumable"
+  },
+  "move": {
+    "opening": "Opening stock",
+    "receive": "Received",
+    "use": "Used on order",
+    "unuse": "Returned from order",
+    "issue": "Issued",
+    "count": "Count adjustment"
+  },
+  "countStatus": {
+    "review": "Waiting for review",
+    "approved": "Adjusted",
+    "rejected": "Sent back"
+  },
+  "stock": {
+    "search": "Search part code or name",
+    "low": "Below minimum only",
+    "lowTag": "Low",
+    "receive": "Receive",
+    "issue": "Issue consumables",
+    "issueNote": "Who takes it and what for",
+    "setMinimum": "Change minimum",
+    "find": "Search by code or name",
+    "noPart": "No part found",
+    "newCount": "New count",
+    "countHint": "Add each part you counted with the real quantity. Parts you leave out do not change.",
+    "send": "Send for review",
+    "accept": "Accept and adjust",
+    "sendBack": "Send back",
+    "sendBackWhy": "Reason (required to send back)",
+    "difference": "Difference",
+    "ownCount": "Somebody else has to review your own count.",
+    "remove": "Remove",
+    "allPlaces": "All locations",
+    "noPlace": "There is no center or warehouse to keep parts in yet. Add one under Organization."
+  },
+  "import": {
+    "parts": "Parts list",
+    "stock": "Opening stock",
+    "devices": "Customers and machines",
+    "partsHint": "Import this first. Parts with the same code are updated.",
+    "stockHint": "Use quantities from a physical count, once per location. Parts that already have stock records must be adjusted with a stock count.",
+    "devicesHint": "Products without a serial number get an internal ID.",
+    "template": "Download template",
+    "file": "Choose the completed Excel file (.xlsx)",
+    "check": "Check",
+    "save": "Import {n} rows",
+    "ok": "No problems in {n} rows. Nothing has been saved yet.",
+    "done": "{n} rows imported.",
+    "bad": "There are problems, so nothing was saved. Correct them in Excel and choose the file again.",
+    "more": "Only the first problems are listed.",
+    "another": "Import another file"
   }
 }

@@ -87,3 +87,11 @@ func (a *Actor) Covers(path []int64, permission string) bool {
 	full, _ := a.Roots(permission)
 	return slices.ContainsFunc(full, func(id int64) bool { return slices.Contains(path, id) })
 }
+
+var currencies = map[string]string{"US": "USD", "CN": "CNY", "JP": "JPY", "IT": "EUR"}
+
+// Currency is the currency used in a country.
+func Currency(country string) (string, bool) {
+	c, ok := currencies[country]
+	return c, ok
+}
