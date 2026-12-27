@@ -71,7 +71,7 @@ func (s *Service) StartTwoStep(r *http.Request) (any, error) {
 	case errors.Is(err, badLogin):
 		return nil, core.Invalid("wrong_password", "password")
 	case errors.Is(err, badCode), errors.Is(err, codeRequired):
-		return nil, core.Invalid("bad_code", "code")
+		return nil, core.Invalid("bad_code", "")
 	case err != nil:
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (s *Service) ConfirmTwoStep(r *http.Request) (any, error) {
 	}
 	step := stepOf(secret, strings.TrimSpace(in.Code), time.Now())
 	if step == 0 {
-		return nil, core.Invalid("bad_code", "code")
+		return nil, core.Invalid("bad_code", "")
 	}
 	codes := make([]string, recoveryCodes)
 	err = pgx.BeginFunc(ctx, s.DB.Pool, func(tx pgx.Tx) error {

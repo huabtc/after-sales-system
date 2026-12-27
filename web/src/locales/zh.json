@@ -369,7 +369,8 @@
     "order_not_here": "这个中心没有这张工单",
     "code_required": "请输入验证码。",
     "bad_code": "验证码不对或已经用过。请等下一个验证码再试。",
-    "two_step_required": "请先绑定验证器。"
+    "two_step_required": "请先绑定验证器。",
+    "bad_server": "请填写以 https:// 开头的地址"
   },
   "partKind": {
     "part": "配件",
@@ -503,5 +504,28 @@
     "confirm": "核对并开启",
     "recovery": "两步验证已开启。请把这 10 个备用码保存在手机以外的地方，它们只显示这一次。手机丢失时可以代替验证码登录，每个只能用一次。",
     "saved": "我已保存备用码"
+  },
+  "mobile": {
+    "server": "服务器地址",
+    "serverHint": "例如 https://service.example.com，请向管理员索取",
+    "mine": "我的工单",
+    "more": "加载更多",
+    "retry": "重试",
+    "takePhoto": "拍照",
+    "pickPhoto": "从相册选择",
+    "leave": "还有没保存的内容",
+    "leaveHint": "现在离开，刚填的内容会丢失。",
+    "leaveYes": "不保存，离开",
+    "leaveNo": "继续填写",
+    "openAuth": "在验证器 app 中打开",
+    "noAuth": "没有找到验证器 app，请先安装，或手动输入密钥。",
+    "copy": "复制",
+    "copied": "已复制",
+    "linkPhone": "在验证器 app 里添加下面的密钥，再填写它显示的验证码。",
+    "menu": "更多",
+    "office": "这张工单现在不需要你操作。",
+    "map": "打开地图",
+    "call": "打电话",
+    "cannotOpen": "这台手机打不开。"
   }
 }

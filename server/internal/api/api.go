@@ -3,6 +3,7 @@ package api
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
@@ -27,6 +28,7 @@ type Config struct {
 	Key            []byte // encrypts two-step secrets
 	RequireTwoStep bool
 	Web            fs.FS // the built admin site, or nil
+	App            fs.FS // the built browser version of the phone app, or nil
 }
 
 func New(c Config) http.Handler {
@@ -122,6 +124,9 @@ func New(c Config) http.Handler {
 		w.Write([]byte("ok"))
 	})
 	mux.Handle("/api/", signIn.Require(in))
+	if c.App != nil {
+		mux.Handle("/app/", http.StripPrefix("/app", phone(c.App)))
+	}
 	if c.Web != nil {
 		mux.Handle("/", site(c.Web))
 	}
@@ -150,5 +155,28 @@ func site(files fs.FS) http.Handler {
 		}
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFileFS(w, r, files, "index.html")
+	})
+}
+
+// phone serves the browser version of the phone app. Its engine is WebAssembly,
+// and its file names stay the same between versions, so browsers ask each time.
+func phone(files fs.FS) http.Handler {
+	server := http.FileServerFS(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-cache")
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		// The build leaves a compressed copy beside every large file.
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if _, err := fs.Stat(files, name+".gz"); err == nil {
+			h.Set("Vary", "Accept-Encoding")
+			if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+				h.Set("Content-Encoding", "gzip")
+				h.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+				http.ServeFileFS(w, r, files, name+".gz")
+				return
+			}
+		}
+		server.ServeHTTP(w, r)
 	})
 }

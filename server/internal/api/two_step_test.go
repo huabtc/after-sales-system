@@ -7,6 +7,7 @@ import (
 	"encoding/base32"
 	"encoding/binary"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -121,4 +122,35 @@ func TestStaffMustLinkAnApp(t *testing.T) {
 	a.link("")
 	a.do("GET", "/api/orders", nil, 200, nil)
 	w.as("maker").do("GET", "/api/orders", nil, 200, nil)
+}
+
+func TestAppsUseAToken(t *testing.T) {
+	w := setup(t)
+	id := w.user("tech", "technician", "ca", 0)
+	c := &client{w, &http.Client{}}
+	var out struct{ Token string }
+	c.do("POST", "/api/login", m{"login": "tech", "password": password, "app": true}, 200, &out)
+	get := func() int {
+		req, _ := http.NewRequest("GET", w.url+"/api/me", nil)
+		req.Header.Set("Authorization", "Bearer "+out.Token)
+		res, err := c.http.Do(req)
+		w.must(err)
+		res.Body.Close()
+		if len(res.Cookies()) > 0 {
+			t.Fatal("an app got a cookie")
+		}
+		return res.StatusCode
+	}
+	if got := get(); got != 200 {
+		t.Fatalf("token gave %d", got)
+	}
+	var days float64
+	w.must(w.d.Pool.QueryRow(context.Background(), `select extract(epoch from expires_at - now()) / 86400 from sessions where user_id = $1`, id).Scan(&days))
+	if days < 29 || days > 30 {
+		t.Fatalf("lasts %v days", days)
+	}
+	w.exec(`update users set active = false where id = $1`, id)
+	if got := get(); got != 401 {
+		t.Fatalf("a disabled account got %d", got)
+	}
 }

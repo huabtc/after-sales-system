@@ -4,6 +4,7 @@
   "addr": ":8080",
   "file_dir": "data/files",
   "web_dir": "../web/dist",
+  "app_dir": "../app/build/web",
   "cookie_secure": true,
   "require_two_step": true
 }

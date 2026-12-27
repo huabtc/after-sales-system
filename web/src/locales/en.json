@@ -369,7 +369,8 @@
     "order_not_here": "No such order at this center",
     "code_required": "Enter the code.",
     "bad_code": "The code is wrong or already used. Wait for the next one and try again.",
-    "two_step_required": "Link an authenticator app first."
+    "two_step_required": "Link an authenticator app first.",
+    "bad_server": "Enter an address that starts with https://"
   },
   "partKind": {
     "part": "Part",
@@ -503,5 +504,28 @@
     "confirm": "Check and turn on",
     "recovery": "Two-step sign-in is on. Keep these 10 recovery codes somewhere other than your phone. They are shown only once. Each one signs you in once if you lose the phone.",
     "saved": "I have saved the codes"
+  },
+  "mobile": {
+    "server": "Server address",
+    "serverHint": "Such as https://service.example.com. Ask your administrator.",
+    "mine": "My orders",
+    "more": "Load more",
+    "retry": "Try again",
+    "takePhoto": "Take a photo",
+    "pickPhoto": "Choose from library",
+    "leave": "You have unsaved text",
+    "leaveHint": "If you leave now, it will be lost.",
+    "leaveYes": "Leave without saving",
+    "leaveNo": "Keep editing",
+    "openAuth": "Open in authenticator app",
+    "noAuth": "No authenticator app was found. Install one, or type in the key.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "linkPhone": "Add this key to your authenticator app, then enter the code it shows.",
+    "menu": "More",
+    "office": "Nothing for you to do on this order right now.",
+    "map": "Open map",
+    "call": "Call",
+    "cannotOpen": "This phone cannot open it."
   }
 }

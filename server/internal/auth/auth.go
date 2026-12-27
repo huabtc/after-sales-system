@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 const (
 	cookieName  = "session"
 	sessionLife = 12 * time.Hour
+	appLife     = 30 * 24 * time.Hour // a phone in the field, behind its own lock
 	maxFailures = 8
 	lockTime    = 15 * time.Minute
 	minPassword = 10
@@ -84,6 +86,7 @@ type loginInput struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
 	Code     string `json:"code"`
+	App      bool   `json:"app"` // an installed app: answers with a token instead of a cookie
 }
 
 func (s *Service) Login(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +98,11 @@ func (s *Service) Login(w http.ResponseWriter, r *http.Request) {
 	token, err := s.login(r.Context(), in)
 	if err != nil {
 		core.WriteError(w, r, err)
+		return
+	}
+	if in.App {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"token": token})
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", HttpOnly: true, Secure: s.SecureCookie, SameSite: http.SameSiteLaxMode, MaxAge: int(sessionLife.Seconds())})
@@ -166,6 +174,10 @@ func (s *Service) login(ctx context.Context, in loginInput) (string, error) {
 	if err := s.verify(ctx, a, in.Password, in.Code); err != nil {
 		return "", err
 	}
+	life := sessionLife
+	if in.App {
+		life = appLife
+	}
 	token := rand.Text()
 	sum := sha256.Sum256([]byte(token))
 	return token, pgx.BeginFunc(ctx, s.DB.Pool, func(tx pgx.Tx) error {
@@ -175,7 +187,7 @@ func (s *Service) login(ctx context.Context, in loginInput) (string, error) {
 		if _, err := tx.Exec(ctx, `delete from sessions where expires_at < now()`); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3::interval)`, sum[:], a.id, sessionLife)
+		_, err := tx.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3::interval)`, sum[:], a.id, life)
 		return err
 	})
 }

@@ -37,6 +37,7 @@ type config struct {
 	Addr           string `json:"addr"`
 	FileDir        string `json:"file_dir"`         // photo originals
 	WebDir         string `json:"web_dir"`          // the built admin site; empty to serve the API only
+	AppDir         string `json:"app_dir"`          // the built browser version of the phone app, served at /app/; may be empty
 	CookieSecure   bool   `json:"cookie_secure"`    // false only for local use without HTTPS
 	SecretKey      string `json:"secret_key"`       // encrypts two-step secrets; losing it means everybody links their phone again
 	RequireTwoStep bool   `json:"require_two_step"` // for staff accounts
@@ -102,10 +103,14 @@ func run() error {
 	if conf.WebDir != "" {
 		web = os.DirFS(conf.WebDir)
 	}
+	var app fs.FS
+	if conf.AppDir != "" {
+		app = os.DirFS(conf.AppDir)
+	}
 	srv := &http.Server{
 		Addr: conf.Addr,
 		Handler: api.New(api.Config{DB: d, Store: photos.Dir(conf.FileDir),
-			SecureCookie: conf.CookieSecure, Key: conf.key, RequireTwoStep: conf.RequireTwoStep, Web: web}),
+			SecureCookie: conf.CookieSecure, Key: conf.key, RequireTwoStep: conf.RequireTwoStep, App: app, Web: web}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       2 * time.Minute, // photos over slow connections
 		IdleTimeout:       2 * time.Minute,
