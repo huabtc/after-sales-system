@@ -36,12 +36,14 @@ type Grant struct {
 }
 
 type Actor struct {
-	UserID     int64   `json:"id"`
-	Login      string  `json:"login"`
-	Name       string  `json:"name"`
-	MakerID    *int64  `json:"maker_id"`
-	MustChange bool    `json:"must_change_password"`
-	Grants     []Grant `json:"grants"`
+	UserID       int64   `json:"id"`
+	Login        string  `json:"login"`
+	Name         string  `json:"name"`
+	MakerID      *int64  `json:"maker_id"`
+	MustChange   bool    `json:"must_change_password"`
+	TwoStep      bool    `json:"two_step"`
+	NeedsTwoStep bool    `json:"needs_two_step"` // must link an authenticator app before anything else
+	Grants       []Grant `json:"grants"`
 }
 
 // Can reports whether the actor holds the permission anywhere, fully or for

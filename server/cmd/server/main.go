@@ -2,6 +2,8 @@
 //
 //	server [-config config.json]         apply migrations and serve
 //	server [-config config.json] init    create the first organization and administrator
+//	server [-config config.json] reset-two-step LOGIN
+//	                                     for an administrator who lost their phone and recovery codes
 package main
 
 import (
@@ -31,15 +33,19 @@ import (
 // config holds every setting, secrets included. The real file stays out of the
 // repository; config.example.json shows its shape.
 type config struct {
-	DatabaseURL  string `json:"database_url"`
-	Addr         string `json:"addr"`
-	FileDir      string `json:"file_dir"`      // photo originals
-	WebDir       string `json:"web_dir"`       // the built admin site; empty to serve the API only
-	CookieSecure bool   `json:"cookie_secure"` // false only for local use without HTTPS
+	DatabaseURL    string `json:"database_url"`
+	Addr           string `json:"addr"`
+	FileDir        string `json:"file_dir"`         // photo originals
+	WebDir         string `json:"web_dir"`          // the built admin site; empty to serve the API only
+	CookieSecure   bool   `json:"cookie_secure"`    // false only for local use without HTTPS
+	SecretKey      string `json:"secret_key"`       // encrypts two-step secrets; losing it means everybody links their phone again
+	RequireTwoStep bool   `json:"require_two_step"` // for staff accounts
+
+	key []byte
 }
 
 func load(path string) (c config, err error) {
-	c = config{Addr: ":8080", FileDir: "data/files", CookieSecure: true}
+	c = config{Addr: ":8080", FileDir: "data/files", CookieSecure: true, RequireTwoStep: true}
 	f, err := os.Open(path)
 	if err != nil {
 		return c, fmt.Errorf("%w (copy config.example.json to config.json and fill it in)", err)
@@ -52,6 +58,9 @@ func load(path string) (c config, err error) {
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("%s: database_url is empty", path)
+	}
+	if c.key, err = auth.ParseKey(c.SecretKey); err != nil {
+		return c, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
 }
@@ -81,10 +90,13 @@ func run() error {
 		return err
 	}
 	if args := flag.Args(); len(args) > 0 {
-		if args[0] != "init" {
-			return fmt.Errorf("unknown command %q", args[0])
+		switch {
+		case args[0] == "init":
+			return initialize(ctx, d, args[1:])
+		case args[0] == "reset-two-step" && len(args) == 2:
+			return resetTwoStep(ctx, d, args[1])
 		}
-		return initialize(ctx, d, args[1:])
+		return fmt.Errorf("unknown command %q", args)
 	}
 	var web fs.FS
 	if conf.WebDir != "" {
@@ -93,7 +105,7 @@ func run() error {
 	srv := &http.Server{
 		Addr: conf.Addr,
 		Handler: api.New(api.Config{DB: d, Store: photos.Dir(conf.FileDir),
-			SecureCookie: conf.CookieSecure, Web: web}),
+			SecureCookie: conf.CookieSecure, Key: conf.key, RequireTwoStep: conf.RequireTwoStep, Web: web}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       2 * time.Minute, // photos over slow connections
 		IdleTimeout:       2 * time.Minute,
@@ -146,4 +158,22 @@ func initialize(ctx context.Context, d *db.DB, args []string) error {
 	}
 	fmt.Printf("login:    %s\npassword: %s\nChange the password at first sign-in.\n", *login, password)
 	return nil
+}
+
+func resetTwoStep(ctx context.Context, d *db.DB, login string) error {
+	return pgx.BeginFunc(ctx, d.Pool, func(tx pgx.Tx) error {
+		var id int64
+		err := tx.QueryRow(ctx, `select id from users where login = lower(btrim($1))`, login).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("no account %q", login)
+		}
+		if err != nil {
+			return err
+		}
+		if err := auth.ClearTwoStep(ctx, tx, id); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `insert into audit_log (action, target) values ('user.reset_two_step', $1)`, fmt.Sprintf("user:%d", id))
+		return err
+	})
 }

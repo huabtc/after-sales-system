@@ -25,7 +25,7 @@ export async function loadCatalog() {
 
 export async function loadSession() {
   session.me = await api.get<Me>('/me')
-  if (!session.me.must_change_password) await loadCatalog()
+  if (!session.me.must_change_password && !session.me.needs_two_step) await loadCatalog()
 }
 
 export const product = (id: number) => session.catalog.products.find((p) => p.id === id)

@@ -68,7 +68,7 @@ func setup(t *testing.T) *world {
 			t.Fatal(err)
 		}
 	}
-	srv := httptest.NewServer(New(Config{DB: d, Store: photos.Dir(t.TempDir())}))
+	srv := httptest.NewServer(New(Config{DB: d, Store: photos.Dir(t.TempDir()), Key: make([]byte, 32)}))
 	t.Cleanup(srv.Close)
 	w := &world{t, d, srv.URL, map[string]int64{}, map[string]int64{}}
 

@@ -13,6 +13,7 @@ const users = ref<User[]>([])
 const roles = ref<Role[]>([])
 const units = ref<Unit[]>([])
 const editing = ref<User>()
+const cleared = ref('')
 const temporary = ref<{ login: string; password: string }>()
 const { busy, error, run } = useTask()
 const f = reactive({ login: '', name: '', maker_id: null as number | null, active: true, assignments: [] as { role_id: number; org_id: number | null }[] })
@@ -35,13 +36,15 @@ const empty = () => ({ role_id: 0, org_id: tab.value === 'maker' ? null : 0 })
 function open(u?: User) {
   error.value = ''
   temporary.value = undefined
-  editing.value = u ?? { id: 0, login: '', name: '', maker_id: null, active: true, assignments: [empty()] }
+  cleared.value = ''
+  editing.value = u ?? { id: 0, login: '', name: '', maker_id: null, active: true, two_step: false, assignments: [empty()] }
   const { login, name, maker_id, active, assignments } = editing.value
   Object.assign(f, { login, name, maker_id, active, assignments: assignments.map((a) => ({ ...a })) })
 }
 function show(kind: 'staff' | 'maker') {
   tab.value = kind
   editing.value = temporary.value = undefined
+  cleared.value = ''
 }
 const save = () =>
   run(async () => {
@@ -58,6 +61,13 @@ const reset = () =>
     const made = await api.post<{ password: string }>(`/users/${editing.value!.id}/password`)
     temporary.value = { login: editing.value!.login, password: made.password }
     editing.value = undefined
+  })
+const clearTwoStep = () =>
+  run(async () => {
+    await api.post(`/users/${editing.value!.id}/two-step/reset`)
+    cleared.value = editing.value!.login
+    editing.value = undefined
+    await load()
   })
 const complete = computed(() => f.assignments.length > 0 && f.assignments.every((a) => a.role_id && a.org_id !== 0) && (tab.value === 'staff' || !!f.maker_id))
 </script>
@@ -76,15 +86,17 @@ const complete = computed(() => f.assignments.length > 0 && f.assignments.every(
     <p>{{ t('field.login') }}: <strong>{{ temporary.login }}</strong><br />{{ t('user.temp') }}: <strong>{{ temporary.password }}</strong></p>
     {{ t('user.tempHint') }}
   </div>
+  <div v-if="cleared" class="note" role="status" style="margin-bottom: 16px">{{ t('user.cleared', { login: cleared }) }}</div>
   <div :class="{ split: editing }">
     <div class="table">
       <table>
-        <thead><tr><th>{{ t('field.login') }}</th><th>{{ t('field.person') }}</th><th v-if="tab === 'maker'">{{ t('field.maker_id') }}</th><th>{{ t('field.assignments') }}</th><th>{{ t('field.status') }}</th></tr></thead>
+        <thead><tr><th>{{ t('field.login') }}</th><th>{{ t('field.person') }}</th><th v-if="tab === 'maker'">{{ t('field.maker_id') }}</th><th>{{ t('field.assignments') }}</th><th>{{ t('user.twoStep') }}</th><th>{{ t('field.status') }}</th></tr></thead>
         <tbody>
           <tr v-for="u in shown" :key="u.id" :class="{ on: u.id === editing?.id }">
             <td><button v-if="u.id !== session.me?.id" class="link" @click="open(u)">{{ u.login }}</button><template v-else>{{ u.login }}</template></td>
             <td>{{ u.name }}</td><td v-if="tab === 'maker'">{{ named(maker(u.maker_id)) }}</td>
             <td><div v-for="(a, i) in u.assignments" :key="i">{{ roleName(a.role_id) }}<template v-if="a.org_id"> · {{ unitName(a.org_id) }}</template></div></td>
+            <td>{{ t(u.two_step ? 'user.on' : 'user.off') }}</td>
             <td><span class="tag" :class="{ good: u.active }">{{ t(u.active ? 'active' : 'inactive') }}</span></td>
           </tr>
         </tbody>
@@ -103,7 +115,7 @@ const complete = computed(() => f.assignments.length > 0 && f.assignments.every(
       </fieldset>
       <button v-if="tab === 'staff'" type="button" @click="f.assignments.push(empty())">{{ t('user.addRole') }}</button>
       <label class="check"><input v-model="f.active" type="checkbox" />{{ t('active') }}</label>
-      <span class="row"><button class="main" :disabled="busy || !complete">{{ t('save') }}</button><button type="button" @click="editing = undefined">{{ t('cancel') }}</button><button v-if="editing.id" type="button" :disabled="busy" @click="reset">{{ t('user.reset') }}</button></span>
+      <span class="row"><button class="main" :disabled="busy || !complete">{{ t('save') }}</button><button type="button" @click="editing = undefined">{{ t('cancel') }}</button><button v-if="editing.id" type="button" :disabled="busy" @click="reset">{{ t('user.reset') }}</button><button v-if="editing.two_step" type="button" :disabled="busy" @click="clearTwoStep">{{ t('user.clearTwoStep') }}</button></span>
     </form>
   </div>
 </template>

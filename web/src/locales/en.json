@@ -188,7 +188,9 @@
     "loss": "Loss",
     "disposal": "Disposal",
     "item": "Item",
-    "source": "Type"
+    "source": "Type",
+    "code6": "Code (6 digits)",
+    "signCode": "6-digit code from your app, or a recovery code"
   },
   "password_": {
     "title": "Change password",
@@ -286,7 +288,12 @@
     "addRole": "Add a role",
     "reset": "Reset password",
     "temp": "Temporary password (shown once)",
-    "tempHint": "Pass it on. It must be changed at first sign-in."
+    "tempHint": "Pass it on. It must be changed at first sign-in.",
+    "twoStep": "Two-step",
+    "clearTwoStep": "Reset two-step sign-in",
+    "cleared": "Two-step sign-in was reset for {login}. They link an app again at next sign-in.",
+    "on": "On",
+    "off": "Off"
   },
   "cat": {
     "makers": "Makers",
@@ -359,7 +366,10 @@
     "needs_old_parts": "Register the removed parts first.",
     "old_part_first": "Undo the old part registration before putting this part back.",
     "own_scrap": "You cannot review your own request.",
-    "order_not_here": "No such order at this center"
+    "order_not_here": "No such order at this center",
+    "code_required": "Enter the code.",
+    "bad_code": "The code is wrong or already used. Wait for the next one and try again.",
+    "two_step_required": "Link an authenticator app first."
   },
   "partKind": {
     "part": "Part",
@@ -479,5 +489,19 @@
     "own": "Somebody else has to review your own request.",
     "photo": "Upload photo",
     "photoAlt": "Scrap photo"
+  },
+  "twoStep": {
+    "title": "Two-step sign-in",
+    "first": "Staff must link an authenticator app before using the system.",
+    "intro": "After linking, sign-in asks for a 6-digit code from your phone as well as the password. Install an authenticator app first, such as Microsoft Authenticator or Google Authenticator.",
+    "on": "On. To move to a new phone, link it here. The old app and recovery codes then stop working.",
+    "current": "Current code or a recovery code",
+    "start": "Link an app",
+    "scan": "Scan this with the authenticator app.",
+    "qr": "QR code for the authenticator app",
+    "key": "If you cannot scan, type in this key:",
+    "confirm": "Check and turn on",
+    "recovery": "Two-step sign-in is on. Keep these 10 recovery codes somewhere other than your phone. They are shown only once. Each one signs you in once if you lose the phone.",
+    "saved": "I have saved the codes"
   }
 }

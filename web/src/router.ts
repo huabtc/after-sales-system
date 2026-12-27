@@ -6,6 +6,7 @@ export const router = createRouter({
   routes: [
     { path: '/login', component: () => import('./pages/Login.vue') },
     { path: '/password', component: () => import('./pages/Password.vue') },
+    { path: '/two-step', component: () => import('./pages/TwoStep.vue') },
     { path: '/', component: () => import('./pages/Dashboard.vue') },
     { path: '/orders', component: () => import('./pages/Orders.vue') },
     { path: '/orders/new', component: () => import('./pages/OrderNew.vue') },
@@ -36,5 +37,6 @@ router.beforeEach(async (to) => {
     }
   }
   if (session.me?.must_change_password && to.path !== '/password') return '/password'
+  if (!session.me?.must_change_password && session.me?.needs_two_step && to.path !== '/two-step') return '/two-step'
   return true
 })

@@ -1,7 +1,9 @@
 {
   "database_url": "postgres://USER:PASSWORD@localhost:5432/aftersales",
+  "secret_key": "RUN: openssl rand -base64 32",
   "addr": ":8080",
   "file_dir": "data/files",
   "web_dir": "../web/dist",
-  "cookie_secure": true
+  "cookie_secure": true,
+  "require_two_step": true
 }

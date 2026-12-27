@@ -52,10 +52,11 @@ type User struct {
 	Name        string       `json:"name"`
 	MakerID     *int64       `json:"maker_id"`
 	Active      bool         `json:"active"`
+	TwoStep     bool         `json:"two_step"`
 	Assignments []Assignment `json:"assignments"`
 }
 
-const selectUser = `select u.id, u.login, u.name, u.maker_id, u.active,
+const selectUser = `select u.id, u.login, u.name, u.maker_id, u.active, u.totp_secret is not null,
 	coalesce((select jsonb_agg(jsonb_build_object('role_id', role_id, 'org_id', org_id) order by role_id, org_id) from user_roles where user_id = u.id), '[]')
 	from users u `
 
@@ -265,4 +266,22 @@ func (s *Service) ResetPassword(r *http.Request) (any, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// ResetTwoStep lets somebody without their phone and recovery codes link a new one.
+func (s *Service) ResetTwoStep(r *http.Request) (any, error) {
+	id, err := core.PathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	ctx := r.Context()
+	return nil, s.manage(ctx, func(tx pgx.Tx, a *core.Actor) error {
+		if _, err := lock(ctx, tx, a, id); err != nil {
+			return err
+		}
+		if err := auth.ClearTwoStep(ctx, tx, id); err != nil {
+			return err
+		}
+		return db.Audit(ctx, tx, a, "user.reset_two_step", target(id), nil, nil)
+	})
 }

@@ -48,7 +48,7 @@ const menu = computed(() =>
     .map((g) => ({ ...g, items: g.items.filter((i) => i.ok) }))
     .filter((g) => g.items.length),
 )
-const framed = computed(() => session.me && !session.me.must_change_password && route.path !== '/login')
+const framed = computed(() => session.me && !session.me.must_change_password && !session.me.needs_two_step && route.path !== '/login')
 
 async function signOut() {
   await api.post('/logout')
@@ -71,6 +71,7 @@ async function signOut() {
       <header>
         <span>{{ session.me?.name }}<template v-if="isMaker"> · {{ maker(session.me!.maker_id)?.name }}</template></span>
         <RouterLink to="/password">{{ t('password_.title') }}</RouterLink>
+        <RouterLink to="/two-step">{{ t('twoStep.title') }}</RouterLink>
         <button @click="setLocale(locale === 'zh' ? 'en' : 'zh')">{{ t('switch') }}</button>
         <button @click="signOut">{{ t('logout') }}</button>
       </header>

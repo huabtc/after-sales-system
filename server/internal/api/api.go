@@ -21,14 +21,16 @@ import (
 )
 
 type Config struct {
-	DB           *db.DB
-	Store        photos.Store
-	SecureCookie bool
-	Web          fs.FS // the built admin site, or nil
+	DB             *db.DB
+	Store          photos.Store
+	SecureCookie   bool
+	Key            []byte // encrypts two-step secrets
+	RequireTwoStep bool
+	Web            fs.FS // the built admin site, or nil
 }
 
 func New(c Config) http.Handler {
-	signIn := &auth.Service{DB: c.DB, SecureCookie: c.SecureCookie}
+	signIn := &auth.Service{DB: c.DB, SecureCookie: c.SecureCookie, Key: c.Key, RequireTwoStep: c.RequireTwoStep}
 	orgs, people, cat := &org.Service{DB: c.DB}, &users.Service{DB: c.DB}, &catalog.Service{DB: c.DB}
 	ord, ret, pic := &orders.Service{DB: c.DB}, &returns.Service{DB: c.DB}, &photos.Service{DB: c.DB, Store: c.Store}
 
@@ -38,6 +40,9 @@ func New(c Config) http.Handler {
 	for route, h := range map[string]func(*http.Request) (any, error){
 		"GET /api/me":                                signIn.Me,
 		"POST /api/me/password":                      signIn.ChangePassword,
+		"POST /api/me/two-step":                      signIn.StartTwoStep,
+		"POST /api/me/two-step/confirm":              signIn.ConfirmTwoStep,
+		"POST /api/users/{id}/two-step/reset":        people.ResetTwoStep,
 		"GET /api/orgs":                              orgs.List,
 		"POST /api/orgs":                             orgs.Create,
 		"PUT /api/orgs/{id}":                         orgs.Update,

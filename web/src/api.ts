@@ -49,6 +49,8 @@ export interface Me {
   login: string
   maker_id: number | null
   must_change_password: boolean
+  two_step: boolean
+  needs_two_step: boolean
   grants: { org_id: number | null; role: string; permissions: string[] }[]
 }
 export interface Maker {
@@ -187,6 +189,7 @@ export interface User {
   name: string
   maker_id: number | null
   active: boolean
+  two_step: boolean
   assignments: { role_id: number; org_id: number | null }[]
 }
 
